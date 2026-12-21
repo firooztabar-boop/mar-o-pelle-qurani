@@ -166,6 +166,23 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
 .turn-mark{width:38px;height:38px;min-width:38px;border:2px solid #fff;border-radius:14px;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:1000;box-shadow:0 3px 8px rgba(0,0,0,.14);text-shadow:0 1px 2px rgba(0,0,0,.22)}
 @media(max-width:360px){.board-title-plaque{width:54%;min-height:15%;top:65%;padding:5px 6px;gap:2px}.board-title-plaque strong{font-size:9px}.board-title-plaque span{font-size:7px}.board-title-plaque small{font-size:5.8px}.token{width:6.5%;height:6.5%;font-size:15px}}
 
+
+/* بنر عنوان بیرون از صفحهٔ بازی قرار می‌گیرد تا هیچ خانه یا شماره‌ای را نپوشاند. */
+.board-title-plaque{
+  position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
+  transform:none!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+  width:min(100%,560px)!important;min-height:0!important;height:auto!important;
+  margin:7px auto 12px!important;padding:11px 16px!important;gap:4px!important;
+  border:2px solid rgba(255,255,255,.98);border-radius:20px;
+  background:linear-gradient(140deg,rgba(255,255,249,.97),rgba(255,239,194,.96));
+  box-shadow:0 0 0 2px rgba(210,157,48,.55),0 6px 16px rgba(62,93,57,.13);
+  color:#17664c;text-align:center;z-index:1;pointer-events:none;
+}
+.board-title-plaque strong{font-size:clamp(13px,2.7vw,17px)!important;line-height:1.45;font-weight:1000}
+.board-title-plaque span{font-size:clamp(11px,2.2vw,14px)!important;line-height:1.5;font-weight:900;color:#315d8a}
+.board-title-plaque small{display:block;font-size:clamp(9px,1.8vw,11px)!important;line-height:1.5;font-weight:900;color:#74531d;margin-top:1px}
+@media(max-width:360px){.board-title-plaque{padding:9px 8px!important;margin:5px auto 9px!important;gap:2px!important}.board-title-plaque strong{font-size:12px!important}.board-title-plaque span{font-size:10px!important}.board-title-plaque small{font-size:8px!important}}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -254,11 +271,11 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
   <div class="game-head"><div class="game-title">🏁 نوبت به نوبت تا خانهٔ ۷۰</div><button class="small-action" id="newGameBtn">بازی جدید ↻</button></div>
   <div class="score-strip" id="scoreStrip"></div>
   <div class="turn-banner"><div><b id="turnTitle">نوبت علی است!</b><br><span id="turnHint">تاس را بینداز و آیه را بخوان.</span></div><div class="turn-mark" id="turnEmoji" aria-label="نشان بازیکن"></div></div>
+  <div class="board-title-plaque" role="note"><strong>مسیر مار و پلهٔ قرآنی</strong><span>با حفظ قرآن بازی کنیم و یاد بگیریم</span><small>حرم حضرت معصومه(س) • حرم امام رضا(ع) • مسجد مقدس جمکران</small></div>
   <div class="board-shell">
     <div class="board" id="board" aria-label="صفحهٔ مربعی مار و پلهٔ قرآنی با یک مسیر مارپیچی پیوسته؛ خانهٔ ۱ کنار تابلوی شروع و خانهٔ ۷۰ در مرکز">
       <div class="cells" id="cells"></div>
       <svg class="track-svg" id="trackSvg" viewBox="0 0 1000 1000" aria-hidden="true"></svg>
-      <div class="board-title-plaque" aria-hidden="true"><strong>مسیر مار و پلهٔ قرآنی</strong><span>با حفظ قرآن بازی کنیم و یاد بگیریم</span><small>حرم حضرت معصومه(س) • حرم امام رضا(ع) • مسجد مقدس جمکران</small></div>
       <div class="start-sign" aria-hidden="true">شروع
         <svg class="start-rocket" viewBox="0 0 90 130" role="presentation">
           <path d="M45 5 C27 23 20 49 23 79 L45 94 L67 79 C70 49 63 23 45 5Z" fill="#fffaf1" stroke="#c94b45" stroke-width="5"/>

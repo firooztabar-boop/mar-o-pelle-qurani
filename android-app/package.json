@@ -1,0 +1,16 @@
+{
+  "name": "mar-o-pelle-qurani-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline Android wrapper for Mar-o-Pelle Qurani",
+  "scripts": {
+    "prepare-assets": "node scripts/prepare-assets.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.0",
+    "@capacitor/core": "6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.0"
+  }
+}

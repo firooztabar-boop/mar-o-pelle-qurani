@@ -2,6 +2,11 @@ name: Build offline Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - offline-android-apk
+    paths:
+      - '.github/workflows/build-android-offline.yml'
 
 permissions:
   contents: read

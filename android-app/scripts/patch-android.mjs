@@ -125,7 +125,7 @@ class TilawaVoicePlugin : Plugin() {
                 engine = loaded
                 call.resolve(JSObject().put("model", loaded.model.id).put("ready", true))
             } catch (error: Exception) {
-                call.reject("بارگذاری مدل آفلاین ناموفق بود: ${error.message ?: "خطای نامشخص"}")
+                call.reject("بارگذاری مدل آفلاین ناموفق بود: \${error.message ?: "خطای نامشخص"}")
             }
         }
     }
@@ -156,7 +156,7 @@ class TilawaVoicePlugin : Plugin() {
                 microphone = session.listen()
                 call.resolve(JSObject().put("started", true).put("pronunciation", true))
             } catch (error: Exception) {
-                call.reject("شروع تشخیص گفتار ممکن نشد: ${error.message ?: "خطای نامشخص"}")
+                call.reject("شروع تشخیص گفتار ممکن نشد: \${error.message ?: "خطای نامشخص"}")
             }
         }
     }
@@ -178,7 +178,7 @@ class TilawaVoicePlugin : Plugin() {
                 mistakes.forEach { result.put(JSONObject(it.json)) }
                 call.resolve(JSObject().put("mistakes", result))
             } catch (error: Exception) {
-                call.reject("پایان ارزیابی گفتار با خطا روبه‌رو شد: ${error.message ?: "خطای نامشخص"}")
+                call.reject("پایان ارزیابی گفتار با خطا روبه‌رو شد: \${error.message ?: "خطای نامشخص"}")
             }
         }
     }

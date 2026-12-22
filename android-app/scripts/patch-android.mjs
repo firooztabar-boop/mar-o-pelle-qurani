@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, unlink } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, unlink, readdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 const appDir = resolve(dirname(new URL(import.meta.url).pathname), '..');
@@ -41,8 +41,14 @@ if (!manifest.includes('android.permission.RECORD_AUDIO')) {
 }
 await write(manifestPath, manifest);
 
-const javaMain = resolve(appModule, 'src/main/java/com/getcapacitor/myapp/MainActivity.java');
-try { await unlink(javaMain); } catch {}
+async function removeMainActivities(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = resolve(dir, entry.name);
+    if (entry.isDirectory()) await removeMainActivities(path);
+    else if (/^MainActivity\\.(java|kt)$/.test(entry.name)) await unlink(path);
+  }
+}
+await removeMainActivities(resolve(appModule, 'src/main/java'));
 const kotlinDir = resolve(appModule, 'src/main/java/com/maropelle/qurani');
 await mkdir(kotlinDir, { recursive: true });
 
@@ -189,7 +195,6 @@ class TilawaVoicePlugin : Plugin() {
             activeSession?.dispose()
             try { engine?.dispose() } catch (_: Exception) {}
             engine = null
-        }
             scope.cancel()
         }
         super.handleOnDestroy()

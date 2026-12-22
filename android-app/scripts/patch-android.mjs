@@ -16,7 +16,7 @@ await write(resolve(androidDir, 'build.gradle'), rootGradle);
 
 const wrapperPath = resolve(androidDir, 'gradle/wrapper/gradle-wrapper.properties');
 let wrapper = await read(wrapperPath);
-wrapper = wrapper.replace(/gradle-[0-9.]+-bin\.zip/, 'gradle-8.13-bin.zip');
+wrapper = wrapper.replace(/gradle-[0-9.]+-(?:bin|all)\\.zip/, 'gradle-8.13-all.zip');
 await write(wrapperPath, wrapper);
 
 const appGradlePath = resolve(appModule, 'build.gradle');

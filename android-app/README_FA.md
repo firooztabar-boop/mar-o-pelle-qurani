@@ -24,3 +24,7 @@
 خروجی آزمایشی: `android/app/build/outputs/apk/debug/app-debug.apk`
 
 توجه: APK آزمایشی debug امضای انتشار فروشگاهی ندارد.
+
+
+## وضعیت ساخت
+فرایند ساخت آزمایشی از طریق GitHub Actions در شاخه `offline-android-apk` اجرا می‌شود.

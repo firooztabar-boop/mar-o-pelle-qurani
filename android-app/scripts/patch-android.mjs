@@ -21,6 +21,7 @@ await write(wrapperPath, wrapper);
 
 const appGradlePath = resolve(appModule, 'build.gradle');
 let appGradle = await read(appGradlePath);
+appGradle = appGradle.replace('namespace "com.getcapacitor.myapp"', 'namespace "com.maropelle.qurani"').replace('applicationId "com.getcapacitor.app"', 'applicationId "com.maropelle.qurani"');
 appGradle = appGradle.replace('compileSdk rootProject.ext.compileSdkVersion', 'compileSdk 36').replace('minSdkVersion rootProject.ext.minSdkVersion', 'minSdkVersion 24');
 if (!appGradle.includes("apply plugin: 'kotlin-android'")) {
   appGradle = appGradle.replace("apply plugin: 'com.android.application'", "apply plugin: 'com.android.application'\napply plugin: 'kotlin-android'");
@@ -40,7 +41,7 @@ if (!manifest.includes('android.permission.RECORD_AUDIO')) {
 }
 await write(manifestPath, manifest);
 
-const javaMain = resolve(appModule, 'src/main/java/com/maropelle/qurani/MainActivity.java');
+const javaMain = resolve(appModule, 'src/main/java/com/getcapacitor/myapp/MainActivity.java');
 try { await unlink(javaMain); } catch {}
 const kotlinDir = resolve(appModule, 'src/main/java/com/maropelle/qurani');
 await mkdir(kotlinDir, { recursive: true });
@@ -104,7 +105,7 @@ class TilawaVoicePlugin : Plugin() {
         scope.launch {
             try {
                 val loaded = Tilawa.create(
-                    context,
+                    getContext(),
                     TilawaOptions(
                         tier = "lite",
                         telemetry = false,
@@ -149,7 +150,7 @@ class TilawaVoicePlugin : Plugin() {
                 eventJob = scope.launch(Dispatchers.IO) {
                     session.events.collect { event ->
                         val payload = JSObject().put("event", JSONObject(event.json))
-                        activity.runOnUiThread { notifyListeners("tilawaEvent", payload) }
+                        getActivity().runOnUiThread { notifyListeners("tilawaEvent", payload) }
                     }
                 }
                 microphone = session.listen()
@@ -189,7 +190,8 @@ class TilawaVoicePlugin : Plugin() {
             try { engine?.dispose() } catch (_: Exception) {}
             engine = null
         }
-        scope.cancel()
+            scope.cancel()
+        }
         super.handleOnDestroy()
     }
 }

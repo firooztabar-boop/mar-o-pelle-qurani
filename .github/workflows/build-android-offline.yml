@@ -43,51 +43,21 @@ jobs:
       - name: Configure native Tilawa bridge
         working-directory: android-app
         run: node scripts/patch-android.mjs
-      - name: Prepare stable release signing
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::GitHub Actions secret $name is missing. Add all four signing secrets before building."
-              exit 1
-            fi
-          done
-          KEYSTORE_FILE="$RUNNER_TEMP/maropelle-release.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-          chmod 600 "$KEYSTORE_FILE"
-          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "SIGNING_STORE_FILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
-      - name: Build signed release APK
+      - name: Build debug APK
         working-directory: android-app/android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew assembleRelease \
-            -Pandroid.injected.signing.store.file="$SIGNING_STORE_FILE" \
-            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
-      - name: Verify APK signature
-        working-directory: android-app/android
+          ./gradlew assembleDebug
+      - name: Verify APK exists
         run: |
           set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release.apk"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-      - name: Upload signed APK
+          test -s android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android-app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload offline debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: mar-o-pelle-qurani-offline-signed-apk
-          path: android-app/android/app/build/outputs/apk/release/app-release.apk
+          name: mar-o-pelle-qurani-offline-debug-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

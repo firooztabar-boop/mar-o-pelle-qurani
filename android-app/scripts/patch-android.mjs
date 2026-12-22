@@ -45,7 +45,7 @@ async function removeMainActivities(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = resolve(dir, entry.name);
     if (entry.isDirectory()) await removeMainActivities(path);
-    else if (/^MainActivity\\.(java|kt)$/.test(entry.name)) await unlink(path);
+    else if (/^MainActivity\.(java|kt)$/.test(entry.name)) await unlink(path);
   }
 }
 await removeMainActivities(resolve(appModule, 'src/main/java'));

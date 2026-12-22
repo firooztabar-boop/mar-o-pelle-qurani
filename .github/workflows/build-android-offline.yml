@@ -40,6 +40,9 @@ jobs:
       - name: Sync Capacitor
         working-directory: android-app
         run: npx cap sync android
+      - name: Configure native Tilawa bridge
+        working-directory: android-app
+        run: node scripts/patch-android.mjs
       - name: Build debug APK
         working-directory: android-app/android
         run: |

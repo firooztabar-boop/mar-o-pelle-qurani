@@ -108,7 +108,7 @@ class TilawaVoicePlugin : Plugin() {
                         tier = "lite",
                         telemetry = false,
                         onProgress = { progress ->
-                            activity.runOnUiThread {
+                            getActivity().runOnUiThread {
                                 notifyListeners(
                                     "downloadProgress",
                                     JSObject()

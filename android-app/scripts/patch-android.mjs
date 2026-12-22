@@ -21,6 +21,7 @@ await write(wrapperPath, wrapper);
 
 const appGradlePath = resolve(appModule, 'build.gradle');
 let appGradle = await read(appGradlePath);
+appGradle = appGradle.replace('compileSdk rootProject.ext.compileSdkVersion', 'compileSdk 36').replace('minSdkVersion rootProject.ext.minSdkVersion', 'minSdkVersion 24');
 if (!appGradle.includes("apply plugin: 'kotlin-android'")) {
   appGradle = appGradle.replace("apply plugin: 'com.android.application'", "apply plugin: 'com.android.application'\napply plugin: 'kotlin-android'");
 }

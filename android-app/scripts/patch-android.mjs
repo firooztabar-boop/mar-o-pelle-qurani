@@ -36,8 +36,11 @@ await write(appGradlePath, appGradle);
 
 const manifestPath = resolve(appModule, 'src/main/AndroidManifest.xml');
 let manifest = await read(manifestPath);
-if (!manifest.includes('android.permission.RECORD_AUDIO')) {
-  manifest = manifest.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <application');
+// The APK loads the Porsline questionnaire over HTTPS at launch.
+for (const permission of ['android.permission.INTERNET', 'android.permission.RECORD_AUDIO']) {
+  if (!manifest.includes(permission)) {
+    manifest = manifest.replace('<application', `<uses-permission android:name="${permission}" />\n    <application`);
+  }
 }
 await write(manifestPath, manifest);
 

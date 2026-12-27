@@ -7,6 +7,7 @@ on:
       - offline-android-apk
     paths:
       - '.github/workflows/build-android-offline.yml'
+      - 'index.html'
 
 permissions:
   contents: read

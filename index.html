@@ -213,7 +213,7 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
   </div>
   <section class="panel">
     <h2>🎈 آمادهٔ شروع هستید؟</h2>
-    <p class="sub">نام بازیکن‌ها را بنویسید و یکی از دو روش بازی را انتخاب کنید.</p>
+    <p class="sub">نام بازیکن‌ها را بنویسید، درجهٔ سختی و روش بازی را انتخاب کنید.</p>
     <label class="field-label" for="playerCount">تعداد بازیکن‌ها</label>
     <select id="playerCount"><option value="2">۲ بازیکن</option><option value="3">۳ بازیکن</option><option value="4">۴ بازیکن</option></select>
     <div class="player-fields" id="playerFields">
@@ -235,6 +235,12 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
         <option value="120">۲ دقیقه</option>
       </select>
       <p class="note">این زمان برای نوبت هر بازیکن اعمال می‌شود و در طول بازی هم می‌توانید آن را تغییر دهید.</p>
+    </div>
+    <label class="field-label">🎯 درجهٔ سختی را انتخاب کنید</label>
+    <div class="mode-grid" id="difficultyGrid">
+      <button type="button" class="mode-card selected" data-difficulty="1"><span class="check">✓</span><span class="emoji">🌱</span><strong>ساده</strong><small>بدون مار و پله؛ فقط قرائت آیه.</small></button>
+      <button type="button" class="mode-card" data-difficulty="2"><span class="check"></span><span class="emoji">🪜</span><strong>متوسط</strong><small>با مار و پله؛ پله بالا می‌برد و مار پایین می‌آورد.</small></button>
+      <button type="button" class="mode-card" data-difficulty="3"><span class="check"></span><span class="emoji">🧠</span><strong>سخت</strong><small>حل سؤال ریاضی و قرائت آیه؛ هر دو باید درست باشند.</small></button>
     </div>
     <label class="field-label">روش بازی را انتخاب کنید</label>
     <div class="mode-grid" id="modeGrid">
@@ -320,6 +326,7 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
     </div>
     <div class="message" id="gameMessage">برای شروع نوبت، تاس را بیندازید.</div>
     <div class="question hidden" id="questionBox">
+      <div id="mathPanel" class="hidden" style="border:2px solid #e8c66c;background:#fff9e8;border-radius:16px;padding:12px;margin-bottom:12px;text-align:center"><div style="font-weight:900;color:#79551a">🧠 سؤال ریاضی</div><div id="mathExpression" style="font-size:clamp(25px,6vw,36px);font-weight:1000;margin:8px 0;color:#245b49" dir="ltr"></div><div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap"><input id="mathAnswerInput" type="number" inputmode="numeric" placeholder="پاسخ" style="max-width:130px;text-align:center"><button type="button" class="secondary" id="checkMathBtn">بررسی پاسخ</button></div><div id="mathFeedback" class="note" role="status">برای حرکت، پاسخ ریاضی را درست وارد کنید.</div></div>
       <div class="q-tag" id="qTag">نوبت قرآنی</div>
       <h3 id="qTitle">سورهٔ حمد، آیهٔ ۳</h3>
       <div id="readingPanel">
@@ -383,14 +390,15 @@ const SPIRAL_OUTER_RADIUS=420;
 const SPIRAL_INNER_RADIUS=220;
 const SPIRAL_START_ANGLE=135*Math.PI/180;
 // پله‌ها و مارها فقط روی مسیر مارپیچی ۱ تا ۶۹ قرار دارند.
-const LADDERS=[];
-const SNAKES=[];
-let selectedMode=1,players=[],turn=0,pending=null,finished=false,lastDie=0;
+const LADDERS=[[5,14],[18,29],[32,46],[51,63]];
+const SNAKES=[[16,7],[34,21],[48,37],[66,54]];
+let selectedMode=1,selectedDifficulty=1,players=[],turn=0,pending=null,finished=false,lastDie=0,mathSolution=null,mathCorrect=false;
 let selectedSurahIds = new Set();
 let turnDuration=30,timerRemaining=30,timerInterval=null,readingActive=false,verseRevealed=false;
 let voiceTranscript='',voiceConfidence=null,browserRecognition=null,voiceStarted=false,voiceMode='none',revealTimeout=null;
 function showToast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),2100)}
 function modeName(m){return ['','روش اول؛ تاس و آیه','روش دوم؛ کارت ستاره'][m]||'روش بازی'}
+document.querySelectorAll('#difficultyGrid .mode-card').forEach(el=>el.addEventListener('click',()=>{selectedDifficulty=Number(el.dataset.difficulty);document.querySelectorAll('#difficultyGrid .mode-card').forEach(x=>{x.classList.toggle('selected',x===el);x.querySelector('.check').textContent=x===el?'✓':''});drawBoardFeatures();}));
 function showHelp(){ $('howtoPanel').scrollIntoView({behavior:'smooth',block:'center'}); }
 $('helpBtn').addEventListener('click',showHelp);
 $('playerCount').addEventListener('change',()=>{const c=+$('playerCount').value;$('pwrap2').classList.toggle('hidden',c<3);$('pwrap3').classList.toggle('hidden',c<4)});
@@ -575,8 +583,10 @@ function buildBoard(){
  drawTrack();
 }
 buildBoard();
+function drawBoardFeatures(){document.querySelectorAll(".feature-mark").forEach(n=>n.remove());if(selectedDifficulty===1)return;LADDERS.forEach(([a])=>addFeature(a,"🪜"));SNAKES.forEach(([a])=>addFeature(a,"🐍"));function addFeature(n,emoji){const cell=document.querySelector('[data-cell-number="'+n+'"]');if(!cell)return;const mark=document.createElement("span");mark.className="feature-mark";mark.textContent=emoji;mark.style.cssText="position:absolute;right:-5px;top:-8px;font-size:16px;z-index:8;transform:rotate(0deg);filter:drop-shadow(0 1px 2px #fff)";cell.appendChild(mark);}}
+drawBoardFeatures();
 function getPlayersFromForm(){const count=+$('playerCount').value;const arr=[];for(let i=0;i<count;i++){const name=$('pname'+i).value.trim()||('بازیکن '+(i+1));const cleanName=name.slice(0,14);arr.push({name:cleanName,pos:0,color:COLORS[i],mark:playerMark(cleanName)})}return arr}
-function beginGame(){if(selectedSurahIds.size===0){showToast('لطفاً دست‌کم یک سوره انتخاب کنید.');return;}if(selectedMode===2){try{readCardPoints();}catch(error){showToast(error.message);return;}}turnDuration=Number($('turnDuration').value)||30;$('gameTurnDuration').value=String(turnDuration);players=getPlayersFromForm();turn=0;pending=null;finished=false;lastDie=0;clearReadingState();$('setupScreen').style.display='none';$('gameScreen').style.display='block';$('questionBox').classList.add('hidden');$('winnerBox').classList.add('hidden');$('rollBtn').classList.toggle('hidden',selectedMode!==1);$('drawBtn').classList.toggle('hidden',selectedMode!==2);$('setupCardPointsWrap').classList.toggle('hidden',selectedMode!==2);$('gameCardPointsWrap').classList.toggle('hidden',selectedMode!==2);$('surahPoolLabel').textContent='سوره‌های انتخاب‌شده: '+getSelectedSurahs().map(s=>s.name).join('، ');$('modeDescription').textContent=MODES[selectedMode];$('gameMessage').textContent='برای شروع نوبت، '+(selectedMode===2?'کارت ستاره':'تاس')+' را انتخاب کنید.';renderGame();$('gameScreen').scrollIntoView({behavior:'smooth',block:'start'})}
+function beginGame(){if(selectedSurahIds.size===0){showToast('لطفاً دست‌کم یک سوره انتخاب کنید.');return;}if(selectedMode===2){try{readCardPoints();}catch(error){showToast(error.message);return;}}turnDuration=Number($('turnDuration').value)||30;$('gameTurnDuration').value=String(turnDuration);players=getPlayersFromForm();turn=0;pending=null;finished=false;lastDie=0;clearReadingState();$('setupScreen').style.display='none';$('gameScreen').style.display='block';$('questionBox').classList.add('hidden');$('winnerBox').classList.add('hidden');$('rollBtn').classList.toggle('hidden',selectedMode!==1);$('drawBtn').classList.toggle('hidden',selectedMode!==2);$('setupCardPointsWrap').classList.toggle('hidden',selectedMode!==2);$('gameCardPointsWrap').classList.toggle('hidden',selectedMode!==2);$('surahPoolLabel').textContent='سوره‌های انتخاب‌شده: '+getSelectedSurahs().map(s=>s.name).join('، ');$('modeDescription').textContent=(selectedDifficulty===1?'ساده':selectedDifficulty===2?'متوسط':'سخت')+' — '+MODES[selectedMode];drawBoardFeatures();$('gameMessage').textContent='برای شروع نوبت، '+(selectedMode===2?'کارت ستاره':'تاس')+' را انتخاب کنید.';renderGame();$('gameScreen').scrollIntoView({behavior:'smooth',block:'start'})}
 $('startBtn').addEventListener('click',beginGame);
 $('newGameBtn').addEventListener('click',()=>{if(confirm('بازی فعلی تمام شود و بازی تازه‌ای شروع کنیم؟'))returnHome()});
 $('playAgainBtn').addEventListener('click',returnHome);
@@ -611,7 +621,7 @@ async function createPrompt(){
   if(selectedMode===1){card=await pickDiceVerse();if(!card)throw new Error('لطفاً دست‌کم یک سوره انتخاب کنید.');lastDie=card.steps;pending={...card,steps:lastDie,source:'dice'};showToast('عدد تاس: '+lastDie);}
   else{const cardScore=readCardPoints();card=await pickRandomVerse();if(!card)throw new Error('لطفاً دست‌کم یک سوره انتخاب کنید.');pending={...card,steps:cardScore,source:'card'};showToast('کارت '+toFaDigits(pending.steps)+' امتیازی برداشتی!');}
  }catch(error){$('rollBtn').disabled=false;$('drawBtn').disabled=false;const message=(error?.message==='Failed to fetch'||error?.name==='TypeError')?'ارتباط با منبع آیات برقرار نشد؛ اینترنت را بررسی کنید و دوباره تلاش کنید.':(error?.message||'دریافت آیه انجام نشد. لطفاً دوباره تلاش کنید.');$('gameMessage').textContent=message;showToast(message);return;}
- clearReadingState();verseRevealed=false;voiceTranscript='';voiceConfidence=null;voiceStarted=false;voiceMode='none';
+ clearReadingState();verseRevealed=false;voiceTranscript='';voiceConfidence=null;voiceStarted=false;voiceMode='none';mathCorrect=false;mathSolution=null;$('mathPanel').classList.toggle('hidden',selectedDifficulty!==3);if(selectedDifficulty===3)makeMathQuestion();
  $('questionBox').classList.remove('hidden');$('readingPanel').classList.remove('hidden');$('verseReveal').classList.add('hidden');
  $('qTag').textContent=pending.source==='dice'?'🎲 تاس و آیه':'⭐ کارت قرآنی';$('qTitle').textContent='سورهٔ '+pending.surah.name+'، آیهٔ '+pending.ayah;
  $('qArabic').textContent='';$('qTranslation').textContent='';$('qPoints').textContent=pending.steps+' خانه حرکت';
@@ -640,6 +650,9 @@ function startCountdown(){if(readingActive||verseRevealed||!pending)return;readi
 function endReading(byTimeout){if(!pending||verseRevealed)return;if(timerInterval){clearInterval(timerInterval);timerInterval=null;}readingActive=false;$('gameTurnDuration').disabled=false;$('endReadingBtn').disabled=true;$('startVoiceBtn').disabled=true;$('timerCount').textContent='۰';$('timerProgress').style.width='0%';setVoiceStatus(byTimeout?'⏰ زمان به پایان رسید؛ در حال آماده‌سازی نتیجه…':'خواندن پایان یافت؛ متن آیه نمایش داده می‌شود.');try{if(browserRecognition)browserRecognition.stop();}catch(e){}try{if(window.AndroidVoice)AndroidVoice.stopListening();}catch(e){}revealTimeout=setTimeout(revealVerse,1000);}
 $('startVoiceBtn').addEventListener('click',startVoiceReading);$('manualStartBtn').addEventListener('click',()=>{voiceMode='none';voiceStarted=false;voiceTranscript='';setVoiceStatus('⏱️ زمان شما شروع شد؛ پس از پایان، متن آیه نمایش داده می‌شود و مربی نتیجه را بررسی می‌کند.');startCountdown();});$('endReadingBtn').addEventListener('click',()=>endReading(false));
 function revealVerse(){if(!pending||verseRevealed)return;verseRevealed=true;$('readingPanel').classList.add('hidden');$('verseReveal').classList.remove('hidden');$('qArabic').textContent=pending.verse.ar;$('qTranslation').textContent=pending.verse.fa;$('qPoints').textContent=pending.steps+' خانه حرکت';updateVoiceAssessment();}
+function makeMathQuestion(){const ops=['+','−','×','÷'];const op=ops[Math.floor(Math.random()*ops.length)];let a,b,res;if(op==='+'){a=2+Math.floor(Math.random()*40);b=2+Math.floor(Math.random()*40);res=a+b;}else if(op==='−'){a=10+Math.floor(Math.random()*50);b=1+Math.floor(Math.random()*a);res=a-b;}else if(op==='×'){a=2+Math.floor(Math.random()*12);b=2+Math.floor(Math.random()*10);res=a*b;}else{b=2+Math.floor(Math.random()*10);res=2+Math.floor(Math.random()*12);a=b*res;}mathSolution=res;$('mathExpression').textContent=toFaDigits(a)+' '+op+' '+toFaDigits(b)+' = ؟';$('mathAnswerInput').value='';$('mathFeedback').textContent='برای حرکت، پاسخ را وارد و بررسی کنید.';mathCorrect=false;}
+$('checkMathBtn').addEventListener('click',()=>{const v=String($('mathAnswerInput').value||'').trim();if(v!==''&&Number(v)===mathSolution){mathCorrect=true;$('mathFeedback').textContent='✅ پاسخ درست است؛ حالا آیه را هم درست بخوان.';$('mathFeedback').style.color='#16865a';}else{mathCorrect=false;$('mathFeedback').textContent='❌ پاسخ درست نیست؛ دوباره تلاش کن.';$('mathFeedback').style.color='#b83232';}});
+function applyBoardEvent(player){if(selectedDifficulty===1)return '';const ladder=LADDERS.find(([a])=>a===player.pos);if(ladder){player.pos=ladder[1];return '🪜 از پله بالا رفتی و به خانهٔ '+toFaDigits(player.pos)+' رسیدی.';}const snake=SNAKES.find(([a])=>a===player.pos);if(snake){player.pos=snake[1];return '🐍 مار تو را به خانهٔ '+toFaDigits(player.pos)+' برگرداند.';}return '';}
 function normalizeArabic(s){return String(s||'').toLowerCase().replace(/[ً-ٰٟۖ-ۭـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/[ک]/g,'ك').replace(/[ة]/g,'ه').replace(/[ؤ]/g,'و').replace(/[ئ]/g,'ي').replace(/[،؛؟.!؟,:;"'()\[\]{}]/g,'').replace(/[^؀-ۿ]/g,'');}
 function levenshtein(a,b){const prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let diag=prev[0];prev[0]=i;for(let j=1;j<=b.length;j++){const old=prev[j];prev[j]=Math.min(prev[j]+1,prev[j-1]+1,diag+(a[i-1]===b[j-1]?0:1));diag=old;}}return prev[b.length];}
 function compareRecitation(target,spoken){const a=normalizeArabic(target),b=normalizeArabic(spoken);if(!a||!b)return null;const ratio=Math.max(0,1-levenshtein(a,b)/Math.max(a.length,b.length));return ratio;}
@@ -649,7 +662,7 @@ function updateVoiceAssessment(){if(!verseRevealed||!pending)return;const spoken
  else{box.classList.add('bad');box.textContent='🔁 متن شنیده‌شده با آیه تطبیق کافی ندارد. میزان تطبیق: '+toFaDigits(percent)+'٪؛ بهتر است دوباره تمرین شود.';speakFeedback('به نظر می رسد آیه با متن تطبیق کامل ندارد. دوباره تمرین کن.');}}
 function speakFeedback(text){try{if(window.AndroidVoice){AndroidVoice.speak(text);return;}if('speechSynthesis'in window){const utterance=new SpeechSynthesisUtterance(text);utterance.lang='fa-IR';utterance.rate=.9;window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);}}catch(e){/* visual result remains available */}}
 
-function finishTurn(correct){if(!pending||finished)return;if(!verseRevealed){showToast('ابتدا زمان خواندن را تمام کنید تا متن آیه نمایش داده شود.');return;}clearReadingState();const p=players[turn];const steps=pending.steps;const ref='سورهٔ '+pending.surah.name+'، آیهٔ '+pending.ayah;if(correct){let next=p.pos+steps;if(next>BOARD_SPACES){$('gameMessage').textContent='برای رسیدن به خانهٔ ۷۰ باید عدد دقیق بیاوری؛ این بار در خانهٔ '+p.pos+' می‌مانی.';showToast('یک عدد دقیق‌تر لازم است!')}else{p.pos=next;let event='';if(p.pos===BOARD_SPACES){finished=true;$('winnerBox').classList.remove('hidden');$('winnerName').textContent='آفرین '+p.name+'!';$('questionBox').classList.add('hidden');$('rollBtn').disabled=true;$('drawBtn').disabled=true;$('gameMessage').textContent='برندهٔ بازی مشخص شد!';renderGame();return}$('gameMessage').textContent='آفرین! '+ref+' را درست خواندی و '+steps+' خانه جلو رفتی. '+event;showToast(event||'پاسخ درست بود؛ آفرین!')}}else{$('gameMessage').textContent='اشکالی ندارد! '+ref+' را دوباره تمرین کن. این نوبت حرکت نمی‌کنی.';showToast('تمرین، ما را بهتر می‌کند!')}
+function finishTurn(correct){if(!pending||finished)return;if(!verseRevealed){showToast('ابتدا زمان خواندن را تمام کنید تا متن آیه نمایش داده شود.');return;}if(correct&&selectedDifficulty===3&&!mathCorrect){showToast('برای حرکت باید سؤال ریاضی را هم درست پاسخ دهید.');$('mathFeedback').textContent='هنوز پاسخ درست ثبت نشده است.';return;}clearReadingState();const p=players[turn];const steps=pending.steps;const ref='سورهٔ '+pending.surah.name+'، آیهٔ '+pending.ayah;if(correct){let next=p.pos+steps;if(next>BOARD_SPACES){$('gameMessage').textContent='برای رسیدن به خانهٔ ۷۰ باید عدد دقیق بیاوری؛ این بار در خانهٔ '+p.pos+' می‌مانی.';showToast('یک عدد دقیق‌تر لازم است!')}else{p.pos=next;let event=applyBoardEvent(p);if(p.pos===BOARD_SPACES){finished=true;$('winnerBox').classList.remove('hidden');$('winnerName').textContent='آفرین '+p.name+'!';$('questionBox').classList.add('hidden');$('rollBtn').disabled=true;$('drawBtn').disabled=true;$('gameMessage').textContent='برندهٔ بازی مشخص شد!';renderGame();return}$('gameMessage').textContent='آفرین! '+ref+' را درست خواندی و '+steps+' خانه جلو رفتی. '+event;showToast(event||'پاسخ درست بود؛ آفرین!')}}else{$('gameMessage').textContent='اشکالی ندارد! '+ref+' را دوباره تمرین کن. این نوبت حرکت نمی‌کنی.';showToast('تمرین، ما را بهتر می‌کند!')}
 pending=null;$('questionBox').classList.add('hidden');$('rollBtn').disabled=false;$('drawBtn').disabled=false;turn=(turn+1)%players.length;renderGame();$('turnHint').textContent='حالا نوبت '+players[turn].name+' است.'}
 $('correctBtn').addEventListener('click',()=>finishTurn(true));$('wrongBtn').addEventListener('click',()=>finishTurn(false));
 function resizeBoard(){/* مسیر حلقه‌ای با درصد و نسبت مربع، در اندازه‌های مختلف مقیاس می‌شود. */}

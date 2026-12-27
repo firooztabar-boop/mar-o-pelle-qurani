@@ -184,7 +184,6 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
 @media(max-width:360px){.board-title-plaque{padding:9px 8px!important;margin:5px auto 9px!important;gap:2px!important}.board-title-plaque strong{font-size:12px!important}.board-title-plaque span{font-size:10px!important}.board-title-plaque small{font-size:8px!important}}
 
 
-#surveyWelcome{position:fixed;inset:0;z-index:10000;background:linear-gradient(160deg,#e8f7ef,#fff8e9);display:flex;align-items:center;justify-content:center;padding:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}#surveyWelcome .survey-card{width:min(760px,100%);height:min(900px,100%);background:#fff;border:2px solid #d9eee2;border-radius:22px;box-shadow:0 12px 40px rgba(28,92,72,.16);display:flex;flex-direction:column;overflow:hidden}#surveyWelcome .survey-head{padding:13px 15px;background:linear-gradient(110deg,#0d624d,#168b69);color:#fff;text-align:center;font-weight:900;font-size:16px}#surveyWelcome .survey-desc{padding:8px 13px;text-align:center;color:#55756a;font-size:12px;line-height:1.8}#surveyWelcome iframe{border:0;width:100%;flex:1;min-height:180px;background:#fff}#surveyWelcome .survey-actions{padding:10px 13px;display:grid;gap:8px;background:#f8fcf9}#surveyWelcome .survey-actions a{display:block;text-align:center;text-decoration:none;color:#17654d;font-size:12px;font-weight:800;padding:7px}#surveyWelcome .survey-enter{width:100%;margin:0;border-radius:13px;padding:12px;font-size:14px}#surveyWelcome .survey-hint{font-size:10px;color:#758b82;text-align:center;line-height:1.6}@media(max-width:480px){#surveyWelcome{padding:0}#surveyWelcome .survey-card{height:100%;width:100%;border:0;border-radius:0}#surveyWelcome .survey-head{padding:12px}#surveyWelcome .survey-desc{padding:6px 10px}}
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -198,18 +197,6 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
 <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-<div id="surveyWelcome" role="dialog" aria-modal="true" aria-label="پرسشنامه آغاز بازی">
- <div class="survey-card">
-  <div class="survey-head">📋 پیش از شروع بازی، لطفاً به پرسشنامه پاسخ دهید</div>
-  <div class="survey-desc">پرسشنامهٔ آغازین بازی مار و پلهٔ قرآنی</div>
-  <iframe src="https://survey.porsline.ir/s/TuLlg0yy" title="پرسشنامهٔ آغازین" loading="eager" allow="clipboard-read; clipboard-write"></iframe>
-  <div class="survey-actions">
-   <a href="https://survey.porsline.ir/s/TuLlg0yy" target="_blank" rel="noopener">اگر پرسشنامه نمایش داده نشد، برای باز کردن آن اینجا بزنید ↗</a>
-   <button type="button" class="primary survey-enter" id="enterGameAfterSurvey">ورود به بازی</button>
-   <div class="survey-hint">پس از تکمیل پرسشنامه، برای ادامه دکمهٔ «ورود به بازی» را بزنید.</div>
-  </div>
- </div>
-</div>
 <header class="appbar">
   <div class="brand"><div class="brandmark">📖</div><span>مار و پلهٔ قرآنی</span></div>
   <button class="top-btn" id="helpBtn">راهنمای بازی ؟</button>
@@ -689,7 +676,6 @@ window.onNativeVoiceResult=onNativeVoiceResult;
 window.onNativeVoiceError=onNativeVoiceError;
 // The game itself works offline; Android speech recognition may use the device's recognition provider.
 
-document.getElementById('enterGameAfterSurvey')?.addEventListener('click',()=>{document.getElementById('surveyWelcome')?.remove();});
 </script>
 </body>
 </html>

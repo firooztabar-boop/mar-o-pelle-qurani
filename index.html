@@ -243,8 +243,8 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
     </div>
     <div class="card-points-setting hidden" id="setupCardPointsWrap">
       <label class="field-label" for="setupCardPoints">⭐ امتیاز هر کارت ستاره</label>
-      <div class="points-input-row"><input id="setupCardPoints" type="number" inputmode="numeric" min="1" max="69" step="1" value="3" aria-describedby="setupCardPointsHint"><span>خانه حرکت</span></div>
-      <p class="note" id="setupCardPointsHint">امتیاز را از ۱ تا ۶۹ انتخاب کنید. می‌توانید پیش از برداشتن هر کارت در طول بازی نیز آن را تغییر دهید.</p>
+      <div class="points-input-row"><input id="setupCardPoints" type="number" inputmode="numeric" min="1" max="14" step="1" value="3" aria-describedby="setupCardPointsHint"><span>خانه حرکت</span></div>
+      <p class="note" id="setupCardPointsHint">امتیاز را از ۱ تا ۱۴ انتخاب کنید. می‌توانید پیش از برداشتن هر کارت در طول بازی نیز آن را تغییر دهید.</p>
     </div>
     <div class="surah-select-panel" id="surahSelectPanel">
       <div class="surah-select-head">
@@ -316,7 +316,7 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
     </div>
     <div class="card-points-setting game-card-points hidden" id="gameCardPointsWrap">
       <label class="field-label" for="gameCardPoints">⭐ امتیاز کارت بعدی</label>
-      <div class="points-input-row"><input id="gameCardPoints" type="number" inputmode="numeric" min="1" max="69" step="1" value="3"><span>خانه حرکت</span></div>
+      <div class="points-input-row"><input id="gameCardPoints" type="number" inputmode="numeric" min="1" max="14" step="1" value="3"><span>خانه حرکت</span></div>
     </div>
     <div class="message" id="gameMessage">برای شروع نوبت، تاس را بیندازید.</div>
     <div class="question hidden" id="questionBox">
@@ -372,7 +372,7 @@ const BUILTIN_BY_NUM = new Map(BUILTIN_SURAHS.map(s => [s.num, s]));
 const SURAHS = SURAH_META.map(meta => ({...meta, verses: BUILTIN_BY_NUM.get(meta.num)?.verses || null}));
 const MODES={
  1:'روش اول؛ تاس و آیه: تاس یکی از اعداد ۱، ۲، ۳، ۴، ۵ یا ۸ را نشان می‌دهد. همان عدد، شمارهٔ آیه و تعداد خانه‌های حرکت است.',
- 2:'روش دوم؛ کارت ستاره: امتیاز کارت را خودتان از ۱ تا ۶۹ انتخاب می‌کنید. پس از قرائت درست آیه، به همان تعداد خانه حرکت می‌کنید.'
+ 2:'روش دوم؛ کارت ستاره: امتیاز کارت را خودتان از ۱ تا ۱۴ انتخاب می‌کنید. پس از قرائت درست آیه، به همان تعداد خانه حرکت می‌کنید.'
 };
 const DICE_FACES=[1,2,3,4,5,8]; // اعداد مجاز تاس
 let selectedCardPoints=3;
@@ -397,8 +397,8 @@ $('playerCount').addEventListener('change',()=>{const c=+$('playerCount').value;
 $('turnDuration').addEventListener('change',()=>{turnDuration=Number($('turnDuration').value)||30;$('gameTurnDuration').value=String(turnDuration);});
 $('gameTurnDuration').addEventListener('change',()=>{turnDuration=Number($('gameTurnDuration').value)||30;$('turnDuration').value=String(turnDuration);showToast('زمان هر نوبت: '+toFaDigits(turnDuration)+' ثانیه');});
 document.querySelectorAll('.mode-card').forEach(el=>el.addEventListener('click',()=>{selectedMode=+el.dataset.mode;document.querySelectorAll('.mode-card').forEach(x=>{x.classList.toggle('selected',x===el);x.querySelector('.check').textContent=x===el?'✓':''});$('setupCardPointsWrap').classList.toggle('hidden',selectedMode!==2);$('gameCardPointsWrap').classList.toggle('hidden',selectedMode!==2)}));
-function readCardPoints(){const raw=Number($('gameCardPoints')?.value ?? $('setupCardPoints').value);if(!Number.isFinite(raw)||!Number.isInteger(raw)||raw<1||raw>69){throw new Error('امتیاز کارت باید عددی صحیح بین ۱ تا ۶۹ باشد.');}selectedCardPoints=raw;$('setupCardPoints').value=String(raw);$('gameCardPoints').value=String(raw);return raw;}
-$('setupCardPoints').addEventListener('input',()=>{const v=$('setupCardPoints').value;$('gameCardPoints').value=v;if(v!==''&&Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=69)selectedCardPoints=Number(v);});
+function readCardPoints(){const raw=Number($('gameCardPoints')?.value ?? $('setupCardPoints').value);if(!Number.isFinite(raw)||!Number.isInteger(raw)||raw<1||raw>14){throw new Error('امتیاز کارت باید عددی صحیح بین ۱ تا ۱۴ باشد.');}selectedCardPoints=raw;$('setupCardPoints').value=String(raw);$('gameCardPoints').value=String(raw);return raw;}
+$('setupCardPoints').addEventListener('input',()=>{const v=$('setupCardPoints').value;$('gameCardPoints').value=v;if(v!==''&&Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=14)selectedCardPoints=Number(v);});
 $('gameCardPoints').addEventListener('input',()=>{const v=$('gameCardPoints').value;$('setupCardPoints').value=v;if(v!==''&&Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=69)selectedCardPoints=Number(v);});
 function normalizeSurahSearch(value){
  return String(value||'').toLocaleLowerCase('fa').normalize('NFD')

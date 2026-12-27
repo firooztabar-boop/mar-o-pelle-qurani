@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/build-android-offline.yml'
       - 'index.html'
+      - 'android-app/scripts/patch-android.mjs'
 
 permissions:
   contents: read

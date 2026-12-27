@@ -23,7 +23,7 @@ const appGradlePath = resolve(appModule, 'build.gradle');
 let appGradle = await read(appGradlePath);
 appGradle = appGradle.replace('namespace "com.getcapacitor.myapp"', 'namespace "com.maropelle.qurani"').replace('applicationId "com.getcapacitor.app"', 'applicationId "com.maropelle.qurani"');
 appGradle = appGradle.replace('compileSdk rootProject.ext.compileSdkVersion', 'compileSdk 36').replace('minSdkVersion rootProject.ext.minSdkVersion', 'minSdkVersion 24');
-// Keep only the 64-bit ARM native libraries used by modern Android phones to reduce APK size.\nif (!appGradle.includes("abiFilters 'arm64-v8a'")) {\n  appGradle = appGradle.replace('defaultConfig {', "defaultConfig {\\n        ndk { abiFilters 'arm64-v8a' }");\n}
+// Keep only the 64-bit ARM native libraries used by modern Android phones to reduce APK size.\nif (!appGradle.includes("abiFilters 'arm64-v8a'")) {\n  appGradle = appGradle.replace('defaultConfig {', "defaultConfig {\n        ndk { abiFilters 'arm64-v8a' }");\n}
 if (!appGradle.includes("apply plugin: 'kotlin-android'")) {
   appGradle = appGradle.replace("apply plugin: 'com.android.application'", "apply plugin: 'com.android.application'\napply plugin: 'kotlin-android'");
 }

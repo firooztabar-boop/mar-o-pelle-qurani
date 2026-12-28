@@ -49,19 +49,19 @@ const originalHtml = await readFile(resolve(repoDir, 'index.html'), 'utf8');
 let html = originalHtml;
 
 // Remove the old Porsline gate from the Android package only.
-const surveyCssStart = html.indexOf('\\n#surveyWelcome{');
+const surveyCssStart = html.indexOf('\n#surveyWelcome{');
 if (surveyCssStart >= 0) {
-  const surveyCssEnd = html.indexOf('\\n</style>', surveyCssStart);
+  const surveyCssEnd = html.indexOf('\n</style>', surveyCssStart);
   if (surveyCssEnd < 0) throw new Error('پایان سبک پرسش‌نامه پیدا نشد.');
   html = html.slice(0, surveyCssStart) + html.slice(surveyCssEnd);
 }
-const surveyDialogStart = html.indexOf('\\n<div id="surveyWelcome"');
-const appHeaderStart = html.indexOf('\\n<header class="appbar">', surveyDialogStart);
+const surveyDialogStart = html.indexOf('\n<div id="surveyWelcome"');
+const appHeaderStart = html.indexOf('\n<header class="appbar">', surveyDialogStart);
 if (surveyDialogStart >= 0) {
   if (appHeaderStart < 0) throw new Error('محل حذف پرسش‌نامه پیدا نشد.');
   html = html.slice(0, surveyDialogStart) + html.slice(appHeaderStart);
 }
-html = html.replace("document.getElementById('enterGameAfterSurvey')?.addEventListener('click',()=>{document.getElementById('surveyWelcome')?.remove();});\\n", '');
+html = html.replace("document.getElementById('enterGameAfterSurvey')?.addEventListener('click',()=>{document.getElementById('surveyWelcome')?.remove();});\n", '');
 if (html.includes('survey.porsline.ir') || html.includes('surveyWelcome')) {
   throw new Error('بخشی از پرسش‌نامه هنوز در نسخه APK باقی مانده است.');
 }
@@ -87,8 +87,8 @@ const [authCss, authConfig, authUi] = await Promise.all([
   readFile(resolve(authDir, 'auth-config.js'), 'utf8'),
   readFile(resolve(authDir, 'auth-ui.js'), 'utf8')
 ]);
-html = html.replace('</head>', '<link rel="stylesheet" href="./auth.css">\\n</head>');
-html = html.replace('</body>', '<script src="./auth-config.js"></script>\\n<script src="./auth-ui.js"></script>\\n</body>');
+html = html.replace('</head>', '<link rel="stylesheet" href="./auth.css">\n</head>');
+html = html.replace('</body>', '<script src="./auth-config.js"></script>\n<script src="./auth-ui.js"></script>\n</body>');
 await writeFile(resolve(wwwDir, 'auth.css'), authCss, 'utf8');
 await writeFile(resolve(wwwDir, 'auth-config.js'), authConfig, 'utf8');
 await writeFile(resolve(wwwDir, 'auth-ui.js'), authUi, 'utf8');

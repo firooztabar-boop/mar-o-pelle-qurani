@@ -7,7 +7,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 
-const required = ['JWT_SECRET','OTP_PEPPER','SMTP_HOST','SMTP_USER','SMTP_PASS','EMAIL_FROM','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM_NUMBER'];
+const smsProvider = String(process.env.SMS_PROVIDER || 'twilio').toLowerCase();
+const required = ['JWT_SECRET','OTP_PEPPER','SMTP_HOST','SMTP_USER','SMTP_PASS','EMAIL_FROM', ...(smsProvider === 'kavenegar' ? ['KAVENEGAR_API_KEY','KAVENEGAR_TEMPLATE'] : ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM_NUMBER'])];
 const missing = required.filter(k => !process.env[k]);
 const app = express();
 app.disable('x-powered-by');
@@ -43,6 +44,15 @@ const validPhone=v=>/^\+[1-9]\d{7,14}$/.test(v);
 const mailer=()=>nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),secure:String(process.env.SMTP_SECURE).toLowerCase()==='true',auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}});
 const sendEmail=(email,code)=>mailer().sendMail({from:process.env.EMAIL_FROM,to:email,subject:'کد ورود بازی مار و پله قرآنی',text:'کد تأیید شما: '+code+'\nاین کد تا ۵ دقیقه معتبر است.',html:'<div dir="rtl" style="font-family:tahoma"><h2>مار و پله قرآنی</h2><p>کد تأیید شما:</p><strong style="font-size:30px;letter-spacing:8px">'+code+'</strong><p>این کد تا ۵ دقیقه معتبر است.</p></div>'});
 const sendSms=async(phone,code)=>{
+  if(smsProvider==='kavenegar'){
+    const receptor=phone.startsWith('+98')?'0'+phone.slice(3):phone;
+    const params=new URLSearchParams({receptor,token:code,template:process.env.KAVENEGAR_TEMPLATE,type:'sms'});
+    const url='https://api.kavenegar.com/v1/'+encodeURIComponent(process.env.KAVENEGAR_API_KEY)+'/verify/lookup.json?'+params.toString();
+    const response=await fetch(url);
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data?.return?.status!==200) throw new Error('Kavenegar SMS delivery failed');
+    return;
+  }
   const sid=process.env.TWILIO_ACCOUNT_SID;
   const url='https://api.twilio.com/2010-04-01/Accounts/'+sid+'/Messages.json';
   const body=new URLSearchParams({To:phone,From:process.env.TWILIO_FROM_NUMBER,Body:'کد تأیید مار و پله قرآنی: '+code+' (اعتبار ۵ دقیقه)'});

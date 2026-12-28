@@ -9,6 +9,9 @@ on:
       - '.github/workflows/build-android-offline.yml'
       - 'index.html'
       - 'android-app/scripts/patch-android.mjs'
+      - 'android-app/scripts/prepare-assets.mjs'
+      - 'android-app/auth/**'
+      - 'auth-server/**'
 
 permissions:
   contents: read
@@ -30,6 +33,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Validate authentication server source
+        working-directory: auth-server
+        run: |
+          npm install
+          node --check server.js
       - name: Install dependencies
         working-directory: android-app
         run: npm install

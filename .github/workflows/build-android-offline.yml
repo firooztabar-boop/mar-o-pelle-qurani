@@ -38,6 +38,8 @@ jobs:
         run: |
           npm install
           node --check server.js
+          node --check ../android-app/auth/auth-ui.js
+          node --check ../android-app/auth/auth-config.js
       - name: Install dependencies
         working-directory: android-app
         run: npm install

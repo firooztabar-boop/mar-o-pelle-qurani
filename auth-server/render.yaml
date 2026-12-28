@@ -36,6 +36,12 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: SMS_PROVIDER
+        value: twilio
+      - key: KAVENEGAR_API_KEY
+        sync: false
+      - key: KAVENEGAR_TEMPLATE
+        sync: false
       - key: TWILIO_ACCOUNT_SID
         sync: false
       - key: TWILIO_AUTH_TOKEN

@@ -10,8 +10,7 @@ on:
       - 'index.html'
       - 'android-app/scripts/patch-android.mjs'
       - 'android-app/scripts/prepare-assets.mjs'
-      - 'android-app/auth/**'
-      - 'auth-server/**'
+      - 'android-app/tilawah/**'
 
 permissions:
   contents: read
@@ -33,13 +32,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Validate authentication server source
-        working-directory: auth-server
-        run: |
-          npm install
-          node --check server.js
-          node --check ../android-app/auth/auth-ui.js
-          node --check ../android-app/auth/auth-config.js
+      - name: Validate recitation review source
+        run: node --check android-app/tilawah/tilawah-review.js
       - name: Install dependencies
         working-directory: android-app
         run: npm install

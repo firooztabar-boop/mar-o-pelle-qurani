@@ -1,14 +1,101 @@
 (()=>{
 'use strict';
-const css=document.createElement('link');css.rel='stylesheet';css.href='./tilawah-review.css';document.head.appendChild(css);
-const launch=document.createElement('button');launch.id='tilawahReviewLaunch';launch.type='button';launch.textContent='🎙️ ارزیابی تلاوت';launch.style.cssText='position:fixed;z-index:9998;left:14px;bottom:18px;border:0;border-radius:28px;padding:13px 18px;background:#176b50;color:white;font:700 14px sans-serif;box-shadow:0 4px 16px #0003';document.body.appendChild(launch);
-const panel=document.createElement('section');panel.id='tilawahReviewPanel';panel.dir='rtl';panel.innerHTML=
-'<div class="tr-head"><b>ارزیابی تلاوت قرآن</b><button id="trClose" aria-label="بستن">×</button></div><p class="tr-note">الگوی مرجع: شیخ محمود خلیل الحُصری ـ ضبط رادیویی. ارزیابی خودکار فعلاً مقدماتی است؛ تشخیص تخصصی تجوید و لحن بدون موتور صوتی معتبر و داوری استاد قطعی نیست.</p><label>سوره <input id="trSurah" type="number" min="1" max="114" value="1"></label><label>شماره آیه آغاز <input id="trAyah" type="number" min="1" value="1"></label><div class="tr-actions"><button id="trStart">● شروع ضبط</button><button id="trStop" disabled>■ پایان ضبط</button><button id="trTranscribe">بررسی متن گفتار</button></div><audio id="trAudio" controls hidden></audio><p id="trStatus" aria-live="polite">برای شروع، اجازه میکروفون را بدهید.</p><div id="trTranscript" class="tr-transcript">متن تشخیص‌داده‌شده اینجا نمایش داده می‌شود.</div><div class="tr-actions"><button id="trCompare">مقایسه با متن آیه</button></div><div id="trCompareResult"></div><h3>چک‌لیست ارزیابی تخصصی</h3><div class="tr-grid">'+[['tajwid','تجوید و مخارج حروف'],['harakat','اعراب و ادای کلمات'],['hifz','حسن حفظ'],['voice','صوت'],['lahn','لحن، وقف و ابتدا']].map(([k,v])=>'<label class="tr-check"><input type="checkbox" data-review="'+k+'"> '+v+' <small>نیازمند بررسی استاد</small></label>').join('')+'</div><p class="tr-warning">این نسخه برای ضبط و بازبینی و مقایسهٔ اولیهٔ متن است؛ از روی چک‌لیست یا تشخیص گفتار، نمرهٔ تجوید، مخارج، صفات، مدها یا شباهت به حصری جعل نمی‌شود.</p>';
-document.body.appendChild(panel);
-const $=id=>document.getElementById(id);let recorder=null,chunks=[],blob=null,recognition=null,transcript='';
-launch.onclick=()=>panel.classList.add('open');$('trClose').onclick=()=>panel.classList.remove('open');
-$('trStart').onclick=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});$('trAudio').src=URL.createObjectURL(blob);$('trAudio').hidden=false;stream.getTracks().forEach(t=>t.stop());$('trStatus').textContent='ضبط پایان یافت؛ فایل صوتی آماده بازبینی است.'};recorder.start();$('trStart').disabled=true;$('trStop').disabled=false;$('trStatus').textContent='در حال ضبط تلاوت…';}catch(e){$('trStatus').textContent='دسترسی به میکروفون ممکن نشد: '+e.message}};
-$('trStop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('trStart').disabled=false;$('trStop').disabled=true}};
-$('trTranscribe').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('trStatus').textContent='تشخیص گفتار در این دستگاه/مرورگر پشتیبانی نمی‌شود. ضبط صدا همچنان قابل استفاده است.';return}recognition=new SR();recognition.lang='ar-SA';recognition.continuous=true;recognition.interimResults=false;transcript='';recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)transcript+=e.results[i][0].transcript+' ';$('trTranscript').textContent=transcript||'گفتاری دریافت نشد.'};recognition.onerror=e=>$('trStatus').textContent='خطای تشخیص گفتار: '+e.error;recognition.onend=()=>$('trStatus').textContent='تشخیص گفتار پایان یافت؛ متن صرفاً تقریبی است.';try{recognition.start();$('trStatus').textContent='تشخیص گفتار آزمایشی فعال شد؛ ممکن است به اینترنت وابسته باشد.'}catch(e){$('trStatus').textContent='تشخیص گفتار شروع نشد.'}};
-$('trCompare').onclick=()=>{const s=Number($('trSurah').value),a=Number($('trAyah').value);let verse=null;try{const q=window.OFFLINE_QURAN_DATA?.[s];verse=q?.[a-1]}catch(e){}if(!verse){$('trCompareResult').textContent='متن آیه در دادهٔ آفلاین پیدا نشد. ابتدا سوره را در بازی بارگذاری کنید.';return}const norm=x=>x.normalize('NFKD').replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'').replace(/ٱ/g,'ا').replace(/أ|إ|آ/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\\u0600-\\u06FF]/g,'');const expected=norm(verse.ar),heard=norm(transcript);if(!heard){$('trCompareResult').textContent='ابتدا از دکمهٔ «بررسی متن گفتار» استفاده کنید. این مقایسه فقط برای حسن حفظ و تطبیق واژگانی مقدماتی است.';return}const ok=expected===heard;$('trCompareResult').innerHTML='<b>متن مرجع آیه '+s+':'+a+'</b><p>'+verse.ar+'</p><b>متن تشخیص گفتار</b><p>'+transcript+'</p><p>'+ (ok?'متن تشخیص‌داده‌شده با متن آیه مطابق است.':'اختلاف متنی مشاهده شد؛ ممکن است ناشی از خطای تشخیص گفتار یا تلاوت باشد و نیازمند بررسی است.')+'</p><small>این نتیجه حکم قطعی درباره صحت قرائت نیست.</small>'};
+const categories=[
+ {id:'tajwid',name:'تجوید و مخارج',detail:'مد، غنه، قلقله، تفخیم و خطاهای حروف'},
+ {id:'harakat',name:'اعراب و ادای کلمات',detail:'حرکات، شَدّه و کشش واکه‌ها'},
+ {id:'hifz',name:'حُسن حفظ',detail:'حذف، اضافه، جابه‌جایی و اشتباه کلمات'},
+ {id:'voice',name:'صوت و وضوح دریافت',detail:'شاخص تقریبی اطمینان تشخیص صوت'},
+ {id:'lahn',name:'لحن، وقف و ابتدا',detail:'شاخص پیوستگی زمانی؛ نه داوری آهنگ تلاوت'}
+];
+let plugin=null,listener=null,initPromise=null,active=false,onUpdate=()=>{},metrics=null,lastWord=null,lastTime=null,transitions=0,longPauses=0;
+const el=id=>document.getElementById(id);
+function reset(){
+ metrics={words:new Set(),tajwid:new Set(),harakat:new Set(),hifz:new Set(),confidence:[],uncertain:0,current:'در انتظار آغاز قرائت'};
+ lastWord=null;lastTime=null;transitions=0;longPauses=0;render();
+}
+function score(count){return Math.max(0,Math.round(100-(count/Math.max(1,metrics.words.size))*100));}
+function values(){
+ const enough=metrics.words.size>=3;
+ const voice=metrics.confidence.length?Math.round(metrics.confidence.reduce((a,b)=>a+b,0)/metrics.confidence.length*100):null;
+ const lah=transitions>=2?Math.max(0,Math.round(100-longPauses/Math.max(1,transitions)*100)):null;
+ return {
+  tajwid:enough?score(metrics.tajwid.size):null,
+  harakat:enough?score(metrics.harakat.size):null,
+  hifz:enough?score(metrics.hifz.size):null,
+  voice:voice===null?null:voice,
+  lahn:lah
+ };
+}
+function render(){
+ if(!metrics)return;
+ const v=values();
+ for(const c of categories){
+  const n=v[c.id==='lahn'?'lahn':c.id];
+  const value=el('trScore-'+c.id),bar=el('trBar-'+c.id),meta=el('trMeta-'+c.id);
+  if(value)value.textContent=n===null?'در حال سنجش':n+'٪';
+  if(bar)bar.style.width=(n===null?0:n)+'%';
+  if(meta)meta.textContent=c.detail;
+ }
+ const current=el('trCurrent');if(current)current.textContent=metrics.current;
+ const progress=el('trProgress');if(progress)progress.textContent='کلمات ردیابی‌شده: '+metrics.words.size+'  •  موارد نامطمئن: '+metrics.uncertain;
+ const note=el('trScoreNote');if(note)note.textContent=metrics.words.size<3?'با شناسایی دست‌کم ۳ کلمه، درصدهای اولیه نمایش داده می‌شوند.': 'درصدها برآورد ماشینی از داده‌های همین تلاوت‌اند؛ موارد نامطمئن برای بررسی استاد نگه داشته می‌شوند.';
+ onUpdate({scores:v,words:metrics.words.size,current:metrics.current,uncertain:metrics.uncertain});
+}
+function handleEvent(raw){
+ let e=raw;
+ if(e&&e.event)e=e.event;
+ if(typeof e==='string'){try{e=JSON.parse(e)}catch(_){return}}
+ if(!e||!metrics)return;
+ if(e.type==='position'){
+  if(e.state==='locked'&&Array.isArray(e.observed)&&e.observed[0]){
+   const p=e.observed[0],w=p.word||{},key=[w.surah,w.ayah,w.word].join(':');
+   if(w.surah&&w.ayah&&w.word){
+    metrics.words.add(key);
+    metrics.current='سوره '+w.surah+'، آیه '+w.ayah+'، کلمه '+w.word;
+    const conf=Number(p.confidence);if(Number.isFinite(conf))metrics.confidence.push(Math.max(0,Math.min(1,conf)));
+    const t=Number(e.timeMs);
+    if(lastWord!==key&&lastWord!==null&&Number.isFinite(t)&&Number.isFinite(lastTime)){
+      transitions++;if(t-lastTime>3500)longPauses++;
+    }
+    if(lastWord!==key){lastWord=key;lastTime=t;}
+   }
+  } else if(e.state==='lost') metrics.current='ردیابی تلاوت موقتاً از دست رفت؛ واضح‌تر بخوانید.';
+  render();
+ }
+ if(e.type==='checker'){
+  if(e.state==='uncertain'){metrics.uncertain++;render();return;}
+  if(e.state!=='confirmed')return;
+  const cls=String(e.errorClass||''),loc=e.location||{},key=[loc.surah,loc.ayah,loc.word].join(':')||String(e.id);
+  if(['tafkheem','ghunna','qalqalah','madd_natural'].includes(cls)||cls.startsWith('consonant_'))metrics.tajwid.add(key);
+  if(['short_vowel','long_vowel','vowel_length','missing_shadda'].includes(cls))metrics.harakat.add(key);
+  if(['wrong_word','omitted_word','added_word','skipped_passage'].includes(cls))metrics.hifz.add(String(e.id||key));
+  render();
+ }
+}
+async function start(surah,ayah,status){
+ if(active)await stop();
+ plugin=window.Capacitor?.Plugins?.TilawaVoice||window.Capacitor?.registerPlugin?.('TilawaVoice');
+ if(!plugin){if(status)status('موتور ارزیابی آفلاین فقط در نسخه APK فعال است.');return false;}
+ reset();onUpdate=typeof status==='function'?status:()=>{};
+ try{
+  if(!initPromise)initPromise=plugin.initialize().catch(e=>{initPromise=null;throw e});
+  onUpdate({loading:true,message:'در حال آماده‌سازی مدل ارزیابی آفلاین…'});
+  await initPromise;
+  if(!listener&&plugin.addListener)listener=await plugin.addListener('tilawaEvent',payload=>handleEvent(payload));
+  await plugin.startListening({surah:Number(surah),ayah:Number(ayah)});
+  active=true;onUpdate({ready:true,message:'میکروفون فعال است؛ هم‌زمان با خواندن آیه، ارزیابی انجام می‌شود.'});return true;
+ }catch(error){onUpdate({error:true,message:error?.message||'راه‌اندازی ارزیابی ناموفق بود.'});return false;}
+}
+async function stop(){
+ if(!plugin||!active)return;
+ try{await plugin.stopListening();}catch(e){onUpdate({error:true,message:e?.message||'پایان ارزیابی با خطا روبه‌رو شد.'});}
+ active=false;render();
+}
+function renderScoreboard(){
+ const host=el('tilawaScoreBoard');if(!host||host.dataset.ready)return;
+ host.dataset.ready='1';
+ host.innerHTML='<div class="tr-score-head"><b>📊 ارزیابی زندهٔ تلاوت</b><span id="trProgress">در انتظار آغاز</span></div><div class="tr-current" id="trCurrent">هنوز قرائت آغاز نشده است.</div><div class="tr-score-grid">'+categories.map(c=>'<div class="tr-score-card"><div class="tr-score-title"><b>'+c.name+'</b><strong id="trScore-'+c.id+'">در حال سنجش</strong></div><div class="tr-score-track"><i id="trBar-'+c.id+'"></i></div><small id="trMeta-'+c.id+'">'+c.detail+'</small></div>').join('')+'</div><p class="tr-score-note" id="trScoreNote">ارزیابی با شروع قرائت آغاز می‌شود.</p>';
+}
+window.TilawaGameReview={start,stop,reset,renderScoreboard,get active(){return active;}};
+document.addEventListener('DOMContentLoaded',renderScoreboard);
 })();

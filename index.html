@@ -195,6 +195,7 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
 <meta property="og:url" content="https://firooztabar-boop.github.io/mar-o-pelle-qurani/">
 <meta property="og:image" content="https://firooztabar-boop.github.io/mar-o-pelle-qurani/hero.png">
 <meta name="twitter:card" content="summary_large_image">
+<script src="https://web.quranlab.ai/4/loader.js" crossorigin="anonymous" onerror="var s=document.createElement('script');s.src='https://web2.quranlab.ai/4/loader.js';s.crossOrigin='anonymous';document.head.appendChild(s)"></script>
 </head>
 <body>
 <header class="appbar">
@@ -342,7 +343,16 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
         <button class="primary voice-start" id="startVoiceBtn">🎙️ شروع زمان و شنیدن صدا</button>
         <button class="secondary voice-end" id="manualStartBtn">⏱️ شروع زمان بدون میکروفون</button>
         <button class="secondary voice-end" id="endReadingBtn" disabled>پایان و نمایش آیه</button>
-        <p class="note">گفتار با متن آیه مقایسه می‌شود. تشخیص صوتی ممکن است اشتباه کند و تجوید را ارزیابی نمی‌کند. بسته به سرویس دستگاه، پردازش صدا ممکن است به اینترنت نیاز داشته باشد؛ برنامه صدا را ذخیره نمی‌کند.</p>
+        <div id="tajweedPanel" style="margin-top:14px;padding:12px;border:1.5px solid #cfe8da;background:#f4fcf7;border-radius:16px">
+<b style="color:#116b55">🎧 تحلیل آوایی تخصصی قرآن (حفص از عاصم)</b>
+<p class="note">مدل TajweedFormer V4 روی دستگاه شما صدا را تحلیل می‌کند و واج‌ها، زمان و اطمینان را نشان می‌دهد. برای فعال‌سازی، کلید وب Quran Lab لازم است. این خروجی به‌تنهایی حکم خطای تجوید صادر نمی‌کند.</p>
+<label class="field-label" for="tajweedKey">کلید وب Quran Lab</label><input id="tajweedKey" type="password" autocomplete="off" placeholder="qlk_v1_…" style="direction:ltr;text-align:left">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="secondary" id="tajweedMicBtn">🎙️ تحلیل با میکروفون</button><label class="secondary" for="tajweedFile" style="cursor:pointer">📁 انتخاب فایل صوتی</label><input id="tajweedFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" style="display:none"></div>
+<div id="tajweedStatus" class="voice-status" role="status" style="margin-top:9px">برای تحلیل پیشرفته، کلید را وارد کنید.</div>
+<div id="tajweedTranscript" dir="rtl" style="font-size:20px;line-height:2;overflow-wrap:anywhere"></div><div id="tajweedTokens" style="font-size:11px;line-height:1.9"></div>
+<details style="margin-top:8px"><summary style="cursor:pointer;color:#116b55;font-weight:800">خروجی‌های خام مدل</summary><pre id="tajweedRaw" style="white-space:pre-wrap;direction:ltr;text-align:left;overflow-wrap:anywhere;font-size:10px;max-height:220px;overflow:auto"></pre></details>
+<p class="note">غنه و تفخیم در این انتشار آستانه معتبر ندارند؛ قلقله و تشدید نیز محدودیت اعتبارسنجی دارند. تا زمان اتصال scorer رسمی و آزمون کالیبراسیون، این نسخه خطای قطعی تجوید اعلام نمی‌کند. جایگزین استاد تجوید نیست.</p></div>
+<p class="note">گفتار با متن آیه مقایسه می‌شود. تشخیص صوتی ممکن است اشتباه کند و تجوید را ارزیابی نمی‌کند. بسته به سرویس دستگاه، پردازش صدا ممکن است به اینترنت نیاز داشته باشد؛ برنامه صدا را ذخیره نمی‌کند.</p>
       </div>
       <div id="verseReveal" class="hidden">
         <div class="arabic-verse" id="qArabic" lang="ar" dir="rtl"></div>
@@ -676,6 +686,55 @@ window.onNativeVoiceResult=onNativeVoiceResult;
 window.onNativeVoiceError=onNativeVoiceError;
 // The game itself works offline; Android speech recognition may use the device's recognition provider.
 
+
+// TajweedFormer V4: phonetic inference only. No uncalibrated tajweed verdicts.
+(function(){
+ const $=id=>document.getElementById(id);
+ const status=t=>{$('tajweedStatus').textContent=t;};
+ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let cached=null,cachedKey='';
+ async function getModel(){
+  const key=$('tajweedKey').value.trim();
+  if(!key)throw new Error('ابتدا کلید وب Quran Lab را وارد کنید.');
+  if(!window.QuranLab||!window.QuranLab.TajweedClient)throw new Error('SDK بارگذاری نشد؛ اتصال اینترنت را بررسی کنید.');
+  if(!cached||cachedKey!==key){cachedKey=key;cached=(async()=>{const c=await window.QuranLab.TajweedClient.create({key:key});return {client:c,model:await c.model()};})();}
+  return cached;
+ }
+ function render(decoded,heads,diagnosis){
+  const d=decoded||{},tokens=d.tokens||[];
+  $('tajweedTranscript').textContent=d.text||'متن آوایی دریافت نشد؛ واج‌ها را بررسی کنید.';
+  $('tajweedTokens').innerHTML=tokens.length?tokens.map((t,i)=>{
+   const n=t.name||t.token||t.text||JSON.stringify(t),a=t.firstMs??t.startMs??'؟',b=t.lastMs??t.endMs??'؟',c=t.confidence??null;
+   return '<div style="padding:5px 0;border-bottom:1px solid #e1eee6"><b>'+esc(i+1)+'. '+esc(n)+'</b> · '+esc(a)+' تا '+esc(b)+' ms'+(c!==null?' · اطمینان '+esc(Number(c).toFixed(3)):'')+'</div>';
+  }).join(''):'مدل توکن واجی برنگرداند.';
+  const summary={heads:Object.fromEntries(Object.entries(heads||{}).map(([k,v])=>[k,v?{frames:v.frames,classes:v.classes,shape:v.shape}:null])),diagnosis:diagnosis||null};
+  $('tajweedRaw').textContent=JSON.stringify(summary,null,2);
+  status('تحلیل آوایی انجام شد. تعداد واج‌های خروجی: '+tokens.length+'؛ این خروجی هنوز داوری قطعی تجوید نیست.');
+ }
+ async function mic(){
+  status('در حال آماده‌سازی مدل و میکروفون…');
+  const x=await getModel(),session=await x.model.listen({endOnSilenceMs:1500});
+  let last=null;
+  for await(const chunk of session.chunks){if(chunk&&chunk.decoded){last=chunk.decoded;$('tajweedTranscript').textContent=last.text||'در حال شنیدن…';}}
+  const heads=await session.finish(),diag=typeof x.client.diagnose==='function'?await x.client.diagnose():null;
+  render(last,heads,diag);
+ }
+ async function fileRun(file){
+  status('در حال آماده‌سازی فایل و مدل…');
+  const x=await getModel(),AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
+  try{
+   const b=await ctx.decodeAudioData(await file.arrayBuffer()),n=Math.ceil(b.length*16000/b.sampleRate),off=new OfflineAudioContext(1,n,16000),mono=off.createBuffer(1,b.length,b.sampleRate),dst=mono.getChannelData(0);
+   for(let c=0;c<b.numberOfChannels;c++){const ch=b.getChannelData(c);for(let i=0;i<ch.length;i++)dst[i]+=ch[i]/b.numberOfChannels;}
+   const src=off.createBufferSource();src.buffer=mono;src.connect(off.destination);src.start();const samples=(await off.startRendering()).getChannelData(0).slice();
+   const session=x.model.session({heads:['log_probs','inter1_log_probs','timing_log_probs','attr_qalqalah','attr_ghunna','attr_tafkheem','gem','conf']});
+   let last=null;const consume=(async()=>{for await(const chunk of session.chunks){if(chunk&&chunk.decoded)last=chunk.decoded;}})();
+   for(let i=0;i<samples.length;i+=5120)await session.push(samples.subarray(i,Math.min(i+5120,samples.length)));
+   const heads=await session.finish();await consume;const diag=typeof x.client.diagnose==='function'?await x.client.diagnose():null;render(last,heads,diag);
+  }finally{await ctx.close();}
+ }
+ $('tajweedMicBtn').addEventListener('click',async()=>{const b=$('tajweedMicBtn');b.disabled=true;try{await mic();}catch(e){status('خطا: '+(e.message||e));}finally{b.disabled=false;}});
+ $('tajweedFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{await fileRun(f);}catch(err){status('خطا در تحلیل فایل: '+(err.message||err));}finally{e.target.value='';}});
+})();
 </script>
 </body>
 </html>

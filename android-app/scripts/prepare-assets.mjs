@@ -81,19 +81,16 @@ if (!html.includes(scriptTag)) html = html.replace('</head>', scriptTag + '</hea
 if (!html.includes('Tanzil Project') && !html.includes('quran-offline-sources')) {
   html = html.replace('</body>', `<footer id="quran-offline-sources" dir="rtl" style="padding:12px 16px;text-align:center;font-size:11px;color:#668078">متن عربی قرآن: پروژهٔ تنزیل (Tanzil Project)، با حفظ متن اصلی؛ <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>. ترجمهٔ فارسی: مرکز ترجمهٔ رواد، نسخهٔ ۱.۱.۳؛ منبع بازنشر: <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>.</footer>\n</body>`);
 }
-const authDir = resolve(appDir, 'auth');
-const [authCss, authConfig, authUi] = await Promise.all([
-  readFile(resolve(authDir, 'auth.css'), 'utf8'),
-  readFile(resolve(authDir, 'auth-config.js'), 'utf8'),
-  readFile(resolve(authDir, 'auth-ui.js'), 'utf8')
+const tilawahDir = resolve(appDir, 'tilawah');
+const [tilawahCss, tilawahJs] = await Promise.all([
+  readFile(resolve(tilawahDir, 'tilawah-review.css'), 'utf8'),
+  readFile(resolve(tilawahDir, 'tilawah-review.js'), 'utf8')
 ]);
-html = html.replace('</head>', '<link rel="stylesheet" href="./auth.css">\n</head>');
-html = html.replace('</body>', '<script src="./auth-config.js"></script>\n<script src="./auth-ui.js"></script>\n</body>');
-await writeFile(resolve(wwwDir, 'auth.css'), authCss, 'utf8');
-await writeFile(resolve(wwwDir, 'auth-config.js'), authConfig, 'utf8');
-await writeFile(resolve(wwwDir, 'auth-ui.js'), authUi, 'utf8');
+html = html.replace('</head>', '<link rel="stylesheet" href="./tilawah-review.css">\\n</head>');
+html = html.replace('</body>', '<script src="./tilawah-review.js"></script>\\n</body>');
+await writeFile(resolve(wwwDir, 'tilawah-review.css'), tilawahCss, 'utf8');
+await writeFile(resolve(wwwDir, 'tilawah-review.js'), tilawahJs, 'utf8');
 await writeFile(resolve(wwwDir, 'index.html'), html, 'utf8');
-await writeFile(resolve(wwwDir, 'quran-offline.js'), 'window.OFFLINE_QURAN_DATA=' + JSON.stringify(bundled) + ';\n', 'utf8');
-await writeFile(resolve(wwwDir, 'SOURCES.txt'), `دادهٔ آیات: ۶٬۲۳۶ آیه در ۱۱۴ سوره\n\nمتن عربی: Tanzil Quran Text، نسخهٔ عثمانی، Copyright (C) 2007-2021 Tanzil Project. مجوز CC BY 3.0؛ متن بدون تغییر بازنشر شده است. شرایط و پیگیری نسخه: https://tanzil.net/ و https://tanzil.net/docs/Text_License\n\nترجمهٔ فارسی: Persian Translation - Rowwad Translation Center، نسخهٔ 1.1.3، شناسهٔ fa-ih؛ از QuranEnc.com بازنشر شده و بدون تغییر نگهداری شده است. منبع: https://quranenc.com\n\nبستهٔ داده و فراداده: quran-json، مجوز CC BY-SA 4.0، https://github.com/risan/quran-json\n`, 'utf8');
+await writeFile(resolve(wwwDir, 'quran-offline.js'), 'window.OFFLINE_QURAN_DATA=' + JSON.stringify(bundled) + ';\\n', 'utf8');
 
 console.log(`آماده شد: ۱۱۴ سوره و ${totalVerses} آیه در دادهٔ آفلاین.`);

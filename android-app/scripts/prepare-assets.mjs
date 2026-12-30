@@ -86,11 +86,11 @@ const [tilawahCss, tilawahJs] = await Promise.all([
   readFile(resolve(tilawahDir, 'tilawah-review.css'), 'utf8'),
   readFile(resolve(tilawahDir, 'tilawah-review.js'), 'utf8')
 ]);
-html = html.replace('</head>', '<link rel="stylesheet" href="./tilawah-review.css">\\n</head>');
-html = html.replace('</body>', '<script src="./tilawah-review.js"></script>\\n</body>');
+html = html.replace('</head>', '<link rel="stylesheet" href="./tilawah-review.css">\n</head>');
+html = html.replace('</body>', '<script src="./tilawah-review.js"></script>\n</body>');
 await writeFile(resolve(wwwDir, 'tilawah-review.css'), tilawahCss, 'utf8');
 await writeFile(resolve(wwwDir, 'tilawah-review.js'), tilawahJs, 'utf8');
 await writeFile(resolve(wwwDir, 'index.html'), html, 'utf8');
-await writeFile(resolve(wwwDir, 'quran-offline.js'), 'window.OFFLINE_QURAN_DATA=' + JSON.stringify(bundled) + ';\\n', 'utf8');
+await writeFile(resolve(wwwDir, 'quran-offline.js'), 'window.OFFLINE_QURAN_DATA=' + JSON.stringify(bundled) + ';\n', 'utf8');
 
 console.log(`آماده شد: ۱۱۴ سوره و ${totalVerses} آیه در دادهٔ آفلاین.`);

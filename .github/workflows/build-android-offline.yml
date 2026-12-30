@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/build-android-offline.yml'
       - 'index.html'
+      - 'hero.png'
       - 'android-app/scripts/patch-android.mjs'
       - 'android-app/scripts/prepare-assets.mjs'
       - 'android-app/tilawah/**'

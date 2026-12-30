@@ -37,9 +37,9 @@ const sha=v=>crypto.createHash('sha256').update(v).digest('hex');
 const otpHash=(id,code)=>crypto.createHmac('sha256',process.env.OTP_PEPPER).update(id+':'+code).digest('hex');
 const safeEqual=(a,b)=>crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const emailNorm=v=>String(v||'').trim().toLowerCase();
-const validEmail=v=>/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v)&&v.length<=254;
+const validEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)&&v.length<=254;
 const mailer=()=>nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),secure:String(process.env.SMTP_SECURE).toLowerCase()==='true',auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}});
-const sendEmail=(email,code)=>mailer().sendMail({from:process.env.EMAIL_FROM,to:email,subject:'کد ورود بازی مار و پله قرآنی',text:'کد تأیید شما: '+code+'\\nاین کد تا ۵ دقیقه معتبر است.',html:'<div dir="rtl" style="font-family:tahoma"><h2>مار و پله قرآنی</h2><p>کد تأیید شما:</p><strong style="font-size:30px;letter-spacing:8px">'+code+'</strong><p>این کد تا ۵ دقیقه معتبر است.</p></div>'});
+const sendEmail=(email,code)=>mailer().sendMail({from:process.env.EMAIL_FROM,to:email,subject:'کد ورود بازی مار و پله قرآنی',text:'کد تأیید شما: '+code+'\nاین کد تا ۵ دقیقه معتبر است.',html:'<div dir="rtl" style="font-family:tahoma"><h2>مار و پله قرآنی</h2><p>کد تأیید شما:</p><strong style="font-size:30px;letter-spacing:8px">'+code+'</strong><p>این کد تا ۵ دقیقه معتبر است.</p></div>'});
 const sendLimiter=rateLimit({windowMs:3600000,limit:3,standardHeaders:true,legacyHeaders:false});
 const authLimiter=rateLimit({windowMs:900000,limit:10,standardHeaders:true,legacyHeaders:false});
 app.get('/health',(_req,res)=>res.json({ok:true,configured:missing.length===0}));
@@ -59,7 +59,7 @@ app.post('/auth/register/request-code',sendLimiter,async(req,res)=>{
 });
 app.post('/auth/register/verify-code',authLimiter,(req,res)=>{
  const {challengeId,code}=req.body||{};
- if(typeof challengeId!=='string'||!/^\\d{4}$/.test(String(code||'')))return res.status(400).json({error:'کد چهاررقمی را درست وارد کنید.'});
+ if(typeof challengeId!=='string'||!/^\d{4}$/.test(String(code||'')))return res.status(400).json({error:'کد چهاررقمی را درست وارد کنید.'});
  const row=db.prepare('SELECT * FROM challenges WHERE id=? AND purpose=?').get(challengeId,'register');
  if(!row||row.expires_at<now()||row.verified_at||row.attempts>=5)return res.status(400).json({error:'کد منقضی شده یا معتبر نیست. دوباره کد بگیرید.'});
  const candidate=otpHash(challengeId,String(code));
@@ -71,7 +71,7 @@ app.post('/auth/register/verify-code',authLimiter,(req,res)=>{
 app.post('/auth/register/set-pin',authLimiter,async(req,res)=>{
  try{
   const {verificationToken,pin}=req.body||{};
-  if(!/^\\d{8}$/.test(String(pin||'')))return res.status(400).json({error:'رمز امنیتی باید دقیقاً ۸ رقم باشد.'});
+  if(!/^\d{8}$/.test(String(pin||'')))return res.status(400).json({error:'رمز امنیتی باید دقیقاً ۸ رقم باشد.'});
   const proof=jwt.verify(String(verificationToken||''),process.env.JWT_SECRET);
   if(proof.purpose!=='register')return res.status(400).json({error:'درخواست ثبت‌نام معتبر نیست.'});
   const challenge=db.prepare('SELECT * FROM challenges WHERE id=? AND purpose=?').get(proof.challengeId,'register');
@@ -86,7 +86,7 @@ app.post('/auth/register/set-pin',authLimiter,async(req,res)=>{
 });
 app.post('/auth/login',authLimiter,async(req,res)=>{
  const email=emailNorm(req.body.identifier||req.body.email),pin=String(req.body.pin||'');
- if(!validEmail(email)||!/^\\d{8}$/.test(pin))return res.status(400).json({error:'ایمیل یا رمز ورود معتبر نیست.'});
+ if(!validEmail(email)||!/^\d{8}$/.test(pin))return res.status(400).json({error:'ایمیل یا رمز ورود معتبر نیست.'});
  const user=db.prepare('SELECT * FROM users WHERE email=?').get(email);
  if(!user||!(await bcrypt.compare(pin,user.pin_hash)))return res.status(401).json({error:'اطلاعات ورود صحیح نیست.'});
  const token=crypto.randomBytes(32).toString('base64url');
@@ -94,7 +94,7 @@ app.post('/auth/login',authLimiter,async(req,res)=>{
  res.json({token,expiresIn:30*86400});
 });
 const requireSession=(req,res,next)=>{
- const token=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+ const token=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
  if(!token)return res.status(401).json({error:'ابتدا وارد حساب شوید.'});
  const row=db.prepare('SELECT users.id,users.email,sessions.expires_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=?').get(sha(token));
  if(!row||row.expires_at<now())return res.status(401).json({error:'نشست ورود منقضی شده است.'});

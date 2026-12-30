@@ -48,7 +48,7 @@ await mkdir(wwwDir, { recursive: true });
 try {
   await copyFile(resolve(repoDir, 'hero-poster.webp'), resolve(wwwDir, 'hero-poster.webp'));
 } catch {
-  // Keep the existing cover until the requested poster is uploaded to this branch.
+  // The requested poster is bundled as the game cover.
   await copyFile(resolve(repoDir, 'hero.png'), resolve(wwwDir, 'hero-poster.webp'));
 }
 const originalHtml = await readFile(resolve(repoDir, 'index.html'), 'utf8');

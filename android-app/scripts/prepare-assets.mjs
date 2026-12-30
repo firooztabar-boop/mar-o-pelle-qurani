@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 const here = dirname(new URL(import.meta.url).pathname);
@@ -45,6 +45,7 @@ for (let i = 0; i < 114; i++) {
 if (totalVerses !== 6236) throw new Error(`تعداد آیات غیرمنتظره است: ${totalVerses}`);
 
 await mkdir(wwwDir, { recursive: true });
+await copyFile(resolve(repoDir, 'hero.png'), resolve(wwwDir, 'hero.png'));
 const originalHtml = await readFile(resolve(repoDir, 'index.html'), 'utf8');
 let html = originalHtml;
 

@@ -2,20 +2,16 @@ services:
   - type: web
     name: mar-o-pelle-qurani-auth
     runtime: node
-    plan: starter
+    plan: free
     rootDir: auth-server
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
-    disk:
-      name: auth-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATABASE_PATH
-        value: /var/data/auth.sqlite
+        value: ./auth.sqlite
       - key: JWT_SECRET
         generateValue: true
       - key: OTP_PEPPER
@@ -35,16 +31,4 @@ services:
       - key: SMTP_PASS
         sync: false
       - key: EMAIL_FROM
-        sync: false
-      - key: SMS_PROVIDER
-        value: twilio
-      - key: KAVENEGAR_API_KEY
-        sync: false
-      - key: KAVENEGAR_TEMPLATE
-        sync: false
-      - key: TWILIO_ACCOUNT_SID
-        sync: false
-      - key: TWILIO_AUTH_TOKEN
-        sync: false
-      - key: TWILIO_FROM_NUMBER
         sync: false

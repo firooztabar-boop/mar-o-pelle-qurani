@@ -34,7 +34,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Validate recitation review source
-        run: node --check android-app/tilawah/tilawah-review.js
+        run: |
+          node --check android-app/tilawah/quran-evaluation.js
+          node --check android-app/tilawah/tilawah-review.js
+          node --check android-app/scripts/prepare-assets.mjs
       - name: Install dependencies
         working-directory: android-app
         run: npm install

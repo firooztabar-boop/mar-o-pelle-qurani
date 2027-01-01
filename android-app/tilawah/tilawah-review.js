@@ -7,11 +7,11 @@ const categories=[
  {id:'voice',name:'صوت و وضوح دریافت',detail:'فقط اطمینان دریافت و ردیابی صدا؛ نه زیبایی صوت'},
  {id:'lahn',name:'لحن، وقف و ابتدا',detail:'برای داوری معتبر، بررسی استاد لازم است'}
 ];
-let plugin=null,listener=null,initPromise=null,active=false,onUpdate=()=>{},metrics=null,lastWord=null,lastTime=null,transitions=0,longPauses=0;
+let plugin=null,listener=null,initPromise=null,active=false,onUpdate=()=>{},metrics=null,lastWord=null,lastTime=null,transitions=0,longPauses=0,eventLog=[],finalEvaluation=null;
 const el=id=>document.getElementById(id);
 function reset(){
  metrics={words:new Set(),tajwid:new Set(),harakat:new Set(),hifz:new Set(),confidence:[],uncertain:0,current:'در انتظار آغاز قرائت'};
- lastWord=null;lastTime=null;transitions=0;longPauses=0;render();
+ lastWord=null;lastTime=null;transitions=0;longPauses=0;eventLog=[];finalEvaluation=null;render();
 }
 function score(count){return Math.max(0,Math.round(100-(count/Math.max(1,metrics.words.size))*100));}
 function values(){
@@ -46,6 +46,7 @@ function handleEvent(raw){
  if(e&&e.event)e=e.event;
  if(typeof e==='string'){try{e=JSON.parse(e)}catch(_){return}}
  if(!e||!metrics)return;
+ eventLog.push(e);
  if(e.type==='position'){
   if(e.state==='locked'&&Array.isArray(e.observed)&&e.observed[0]){
    const p=e.observed[0],w=p.word||{},key=[w.surah,w.ayah,w.word].join(':');
@@ -72,7 +73,65 @@ function handleEvent(raw){
   render();
  }
 }
+
+function referenceAyah(surah,ayah){
+ const data=window.OFFLINE_QURAN_DATA?.[Number(surah)];
+ const verse=Array.isArray(data)?data[Number(ayah)-1]:null;
+ return verse?.ar||'';
+}
+function recognizedFromAlignment(){
+ const out=[];let previous='';
+ for(const e of eventLog){
+  if(e.type!=='position'||e.state!=='locked'||!Array.isArray(e.observed)||!e.observed[0])continue;
+  const w=e.observed[0].word||{},key=[w.surah,w.ayah,w.word].join(':');
+  if(!w.surah||!w.ayah||!w.word||key===previous)continue;
+  const verse=referenceAyah(w.surah,w.ayah),word=verse.split(/\\s+/)[Number(w.word)-1];
+  if(word)out.push(word.replace(/[\\u064B-\\u065F\\u0670]/g,''));
+  previous=key;
+ }
+ return out.join(' ');
+}
+function buildTajweedProvider(){
+ const supported=new Set(['tafkheem','tarqiq','ghunna','qalqalah','madd_natural','madd_muttasil','madd_munfasil','madd_lazim','short_vowel','long_vowel','missing_shadda','consonant_substitution','consonant_omission']);
+ const rules=[];
+ for(const rule of (window.QuranRecitationEvaluator?.tajweedRules||[])){
+  const related=eventLog.filter(e=>e.type==='checker'&&e.state==='confirmed'&&e.errorClass);
+  const hit=related.find(e=>({
+   tafkhim:['tafkheem'],tarqiq:['tarqiq'],ghunnah:['ghunna'],qalqalah:['qalqalah'],
+   madd_tabii:['madd_natural'],madd_muttasil:['madd_muttasil'],madd_munfasil:['madd_munfasil'],
+   madd_lazim:['madd_lazim'],shaddah:['missing_shadda'],makharij:['consonant_substitution','consonant_omission']
+  }[rule]||[]).includes(e.errorClass));
+  rules.push({rule,status:hit?'confirmed_error':'not_assessed',error:hit?.errorClass||null,confidence:hit?.confidence??null});
+ }
+ const caps=eventLog.find(e=>e.type==='capabilities');
+ return {analyze:async()=>({rules,calibrated:!!caps&&rules.some(r=>r.status==='confirmed_error')})};
+}
+async function runFinalEvaluation(surah,ayah){
+ const ref=referenceAyah(surah,ayah);
+ if(!ref||!window.QuranRecitationEvaluator)return null;
+ const aligned=recognizedFromAlignment();
+ const safeRecognized=aligned; // Alignment provides word locations, not observed vowel marks.
+ const result=await window.QuranRecitationEvaluator.analyze({
+  audio:{source:'native-live-microphone',rawAudioExported:false},
+  referenceAyah:ref,
+  recognizedText:safeRecognized,
+  tajweedProvider:buildTajweedProvider()
+ });
+ finalEvaluation=result;
+ const note=el('trScoreNote');
+ if(note){
+  const confirmed=eventLog.filter(e=>e.type==='checker'&&e.state==='confirmed').length;
+  const uncertain=eventLog.filter(e=>e.type==='checker'&&e.state==='uncertain').length;
+  note.textContent='ردیابی واژه‌ها: '+(aligned||'متنی از هم‌ترازی دریافت نشد')+
+   '؛ خطاهای تأییدشدهٔ موتور: '+confirmed+'؛ موارد نامطمئن: '+uncertain+
+   '. حرکاتِ شنیده‌شده، صوت و لحن حصری بدون مدل مستقل ارزیابی نمی‌شوند.';
+ }
+ const current=el('trCurrent');if(current)current.textContent='ارزیابی این نوبت پایان یافت؛ نتیجهٔ قطعی فقط در موارد تأییدشدهٔ موتور نمایش داده می‌شود.';
+ return result;
+}
+
 async function start(surah,ayah,status){
+ window.__tilawaCurrentSurah=Number(surah);window.__tilawaCurrentAyah=Number(ayah);
  if(active)await stop();
  plugin=window.Capacitor?.Plugins?.TilawaVoice||window.Capacitor?.registerPlugin?.('TilawaVoice');
  if(!plugin){if(status)status('موتور ارزیابی آفلاین فقط در نسخه APK فعال است.');return false;}
@@ -89,7 +148,10 @@ async function start(surah,ayah,status){
 }
 async function stop(){
  if(!plugin||!active)return;
- try{await plugin.stopListening();}catch(e){onUpdate({error:true,message:e?.message||'پایان ارزیابی با خطا روبه‌رو شد.'});}
+ try{
+  await plugin.stopListening();
+  await runFinalEvaluation(window.__tilawaCurrentSurah,window.__tilawaCurrentAyah);
+ }catch(e){onUpdate({error:true,message:e?.message||'پایان ارزیابی با خطا روبه‌رو شد.'});}
  active=false;render();
 }
 function renderScoreboard(){

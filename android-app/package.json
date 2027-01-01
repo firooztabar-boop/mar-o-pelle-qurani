@@ -4,7 +4,7 @@
   "private": true,
   "description": "Offline Android wrapper for Mar-o-Pelle Qurani",
   "scripts": {
-    "prepare-assets": "node scripts/prepare-assets.mjs && node scripts/prepare-premium.mjs"
+    "prepare-assets": "node scripts/prepare-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "6.2.0",

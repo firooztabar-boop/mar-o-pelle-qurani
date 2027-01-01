@@ -14,25 +14,14 @@ function reset(){
  lastWord=null;lastTime=null;transitions=0;longPauses=0;eventLog=[];finalEvaluation=null;render();
 }
 function score(count){return Math.max(0,Math.round(100-(count/Math.max(1,metrics.words.size))*100));}
-function values(){
- const enough=metrics.words.size>=3;
- const voice=metrics.confidence.length?Math.round(metrics.confidence.reduce((a,b)=>a+b,0)/metrics.confidence.length*100):null;
- const lah=null;
- return {
-  tajwid:enough?score(metrics.tajwid.size):null,
-  harakat:enough?score(metrics.harakat.size):null,
-  hifz:enough?score(metrics.hifz.size):null,
-  voice:voice===null?null:voice,
-  lahn:lah
- };
-}
+function values(){return {tajwid:null,harakat:null,hifz:null,voice:null,lahn:null};}
 function render(){
  if(!metrics)return;
  const v=values();
  for(const c of categories){
   const n=v[c.id==='lahn'?'lahn':c.id];
   const value=el('trScore-'+c.id),bar=el('trBar-'+c.id),meta=el('trMeta-'+c.id);
-  if(value)value.textContent=c.id==='lahn'?'بررسی استاد':(n===null?'در حال سنجش':n+'٪');
+  if(value){if(finalEvaluation){const confirmed=eventLog.filter(e=>e.type==='checker'&&e.state==='confirmed').length;value.textContent=c.id==='tajwid'?(confirmed?confirmed+' خطای تأییدشده':'بدون خطای تأییدشده'):c.id==='hifz'?(finalEvaluation.hifz.status==='estimated'?'برآورد متنی':'نیازمند بررسی'):c.id==='harakat'?'نیازمند مدل حرکات':c.id==='voice'?'تحلیل صوت لازم':'بررسی استاد';}else value.textContent=c.id==='lahn'?'بررسی استاد':'در حال سنجش';}
   if(bar)bar.style.width=(n===null?0:n)+'%';
   if(meta)meta.textContent=c.detail;
  }
@@ -113,7 +102,7 @@ async function runFinalEvaluation(surah,ayah){
  window.__tilawaRecognizedText=aligned;
  const safeRecognized=aligned; // Alignment provides word locations, not observed vowel marks.
  const result=await window.QuranRecitationEvaluator.analyze({
-  audio:{source:'native-live-microphone',rawAudioExported:false},
+  audio:null,
   referenceAyah:ref,
   recognizedText:safeRecognized,
   tajweedProvider:buildTajweedProvider()
@@ -132,8 +121,8 @@ async function runFinalEvaluation(surah,ayah){
 }
 
 async function start(surah,ayah,status){
- window.__tilawaCurrentSurah=Number(surah);window.__tilawaCurrentAyah=Number(ayah);
  if(active)await stop();
+ window.__tilawaCurrentSurah=Number(surah);window.__tilawaCurrentAyah=Number(ayah);
  plugin=window.Capacitor?.Plugins?.TilawaVoice||window.Capacitor?.registerPlugin?.('TilawaVoice');
  if(!plugin){if(status)status('موتور ارزیابی آفلاین فقط در نسخه APK فعال است.');return false;}
  reset();onUpdate=typeof status==='function'?status:()=>{};

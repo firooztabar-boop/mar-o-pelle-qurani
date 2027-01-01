@@ -605,8 +605,8 @@ function beginGame(){if(selectedSurahIds.size===0){showToast('لطفاً دست�
 $('startBtn').addEventListener('click',beginGame);
 $('newGameBtn').addEventListener('click',()=>{if(confirm('بازی فعلی تمام شود و بازی تازه‌ای شروع کنیم؟'))returnHome()});
 $('playAgainBtn').addEventListener('click',returnHome);
-function returnHome(){clearReadingState();pending=null;finished=false;$('gameScreen').style.display='none';$('setupScreen').style.display='block';$('setupScreen').scrollIntoView({behavior:'smooth',block:'start'})}
-function renderGame(){renderScores();renderTokens();$('turnTitle').textContent='نوبت '+players[turn].name+' است!';$('turnHint').textContent='با قرائت درست آیه، به تعداد حرکت خود جلو برو.';const badge=$('turnEmoji');badge.textContent=players[turn].mark;badge.style.background=players[turn].color;badge.setAttribute('aria-label','نشان بازیکن '+players[turn].name)}
+function returnHome(){clearReadingState();pending=null;finished=false;try{localStorage.removeItem(GAME_SAVE_KEY)}catch(e){};$('gameScreen').style.display='none';$('setupScreen').style.display='block';$('setupScreen').scrollIntoView({behavior:'smooth',block:'start'})}
+function renderGame(){renderScores();renderTokens();$('turnTitle').textContent='نوبت '+players[turn].name+' است!';$('turnHint').textContent='با قرائت درست آیه، به تعداد حرکت خود جلو برو.';const badge=$('turnEmoji');badge.textContent=players[turn].mark;badge.style.background=players[turn].color;badge.setAttribute('aria-label','نشان بازیکن '+players[turn].name);saveGameProgress()}
 function renderScores(){const strip=$('scoreStrip');strip.innerHTML='';players.forEach((p,i)=>{const card=document.createElement('div');card.className='score-card'+(i===turn?' active':'');const av=document.createElement('div');av.className='avatar';av.style.background=p.color;av.textContent=p.mark;av.setAttribute('aria-label','نشان '+p.name);const info=document.createElement('div');info.style.minWidth='0';const name=document.createElement('div');name.className='score-name';name.textContent=p.name;const pos=document.createElement('div');pos.className='score-pos';pos.textContent=(p.pos===0?'هنوز شروع نکرده':('خانهٔ '+p.pos));info.append(name,pos);card.append(av,info);strip.append(card)})}
 function renderTokens(){const layer=$('tokens');layer.innerHTML='';players.forEach((p,i)=>{const n=Math.max(1,p.pos),{x,y}=cellPoint(n);const t=document.createElement('div');t.className='token';t.style.background=`radial-gradient(circle at 30% 22%,rgba(255,255,255,.78),rgba(255,255,255,0) 42%),linear-gradient(145deg,${p.color},${p.color})`;t.setAttribute('aria-label','مهرهٔ '+p.name);const offset=players.length>2?12:8,ox=(i%2===0?-1:1)*offset,oy=players.length>2?(i<2?-10:10):0;t.style.left=`calc(${x/10}% + ${ox}px)`;t.style.top=`calc(${y/10}% + ${oy}px)`;const icon=document.createElement('span');icon.className='token-emoji';icon.textContent=p.mark;icon.setAttribute('aria-label',p.name);t.append(icon);layer.append(t)})}
 async function pickRandomVerse(){
@@ -681,6 +681,68 @@ function speakFeedback(text){try{if(window.AndroidVoice){AndroidVoice.speak(text
 function finishTurn(correct){if(!pending||finished)return;if(!verseRevealed){showToast('ابتدا زمان خواندن را تمام کنید تا متن آیه نمایش داده شود.');return;}if(correct&&selectedDifficulty===3&&(!mathCorrect||mathSolution===null)){showToast('برای حرکت باید سؤال ریاضی را هم درست پاسخ دهید.');$('mathFeedback').textContent='هنوز پاسخ درست ثبت نشده است.';return;}clearReadingState();const p=players[turn];const steps=pending.steps;const ref='سورهٔ '+pending.surah.name+'، آیهٔ '+pending.ayah;if(correct){let next=p.pos+steps;if(next>BOARD_SPACES){$('gameMessage').textContent='برای رسیدن به خانهٔ ۷۰ باید عدد دقیق بیاوری؛ این بار در خانهٔ '+p.pos+' می‌مانی.';showToast('یک عدد دقیق‌تر لازم است!')}else{p.pos=next;let event=applyBoardEvent(p);if(p.pos===BOARD_SPACES){finished=true;$('winnerBox').classList.remove('hidden');$('winnerName').textContent='آفرین '+p.name+'!';$('questionBox').classList.add('hidden');$('rollBtn').disabled=true;$('drawBtn').disabled=true;$('gameMessage').textContent='برندهٔ بازی مشخص شد!';renderGame();return}$('gameMessage').textContent='آفرین! '+ref+' را درست خواندی و '+steps+' خانه جلو رفتی. '+event;showToast(event||'پاسخ درست بود؛ آفرین!')}}else{$('gameMessage').textContent='اشکالی ندارد! '+ref+' را دوباره تمرین کن. این نوبت حرکت نمی‌کنی.';showToast('تمرین، ما را بهتر می‌کند!')}
 pending=null;$('questionBox').classList.add('hidden');$('rollBtn').disabled=false;$('drawBtn').disabled=false;turn=(turn+1)%players.length;renderGame();$('turnHint').textContent='حالا نوبت '+players[turn].name+' است.'}
 $('correctBtn').addEventListener('click',()=>finishTurn(true));$('wrongBtn').addEventListener('click',()=>finishTurn(false));
+
+const GAME_SAVE_KEY='mar-o-pelle-qurani-progress-v1';
+function saveGameProgress(){
+ if(!Array.isArray(players)||players.length<2)return;
+ try{
+  localStorage.setItem(GAME_SAVE_KEY,JSON.stringify({
+   players,turn,selectedMode,selectedDifficulty,surahs:[...selectedSurahIds],
+   turnDuration,selectedCardPoints,finished
+  }));
+ }catch(e){/* بازی بدون ذخیره‌سازی هم قابل اجراست */}
+}
+function restoreGameProgress(){
+ try{
+  const raw=localStorage.getItem(GAME_SAVE_KEY);if(!raw)return;
+  const saved=JSON.parse(raw);
+  if(!saved||!Array.isArray(saved.players)||saved.players.length<2||saved.players.length>4)return;
+  if(!Array.isArray(saved.surahs)||!saved.surahs.length)return;
+  players=saved.players.map(p=>({
+   name:String(p.name||'بازیکن').slice(0,14),
+   pos:Math.max(0,Math.min(BOARD_SPACES,Number(p.pos)||0)),
+   color:String(p.color||'#168765'),
+   mark:String(p.mark||'⭐')
+  }));
+  turn=Math.max(0,Math.min(players.length-1,Number(saved.turn)||0));
+  selectedMode=[1,2].includes(Number(saved.selectedMode))?Number(saved.selectedMode):1;
+  selectedDifficulty=[1,2,3].includes(Number(saved.selectedDifficulty))?Number(saved.selectedDifficulty):1;
+  selectedSurahIds=new Set(saved.surahs.map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=114));
+  if(!selectedSurahIds.size)return;
+  turnDuration=[10,15,20,30,45,60,90,120].includes(Number(saved.turnDuration))?Number(saved.turnDuration):30;
+  selectedCardPoints=Math.max(1,Math.min(14,Number(saved.selectedCardPoints)||3));
+  finished=Boolean(saved.finished);
+  $('playerCount').value=String(players.length);
+  players.forEach((p,i)=>{if($('pname'+i))$('pname'+i).value=p.name;});
+  $('pwrap2').classList.toggle('hidden',players.length<3);
+  $('pwrap3').classList.toggle('hidden',players.length<4);
+  $('turnDuration').value=String(turnDuration);
+  $('setupCardPoints').value=String(selectedCardPoints);
+  $('gameCardPoints').value=String(selectedCardPoints);
+  document.querySelectorAll('#difficultyGrid .mode-card').forEach(el=>{
+   const active=Number(el.dataset.difficulty)===selectedDifficulty;
+   el.classList.toggle('selected',active);el.querySelector('.check').textContent=active?'✓':'';
+  });
+  document.querySelectorAll('#modeGrid .mode-card').forEach(el=>{
+   const active=Number(el.dataset.mode)===selectedMode;
+   el.classList.toggle('selected',active);el.querySelector('.check').textContent=active?'✓':'';
+  });
+  renderSurahPicker();drawBoardFeatures();
+  $('setupScreen').style.display='none';$('gameScreen').style.display='block';
+  $('questionBox').classList.add('hidden');
+  $('winnerBox').classList.toggle('hidden',!finished);
+  if(finished)$('winnerName').textContent='آفرین '+(players.find(p=>p.pos===BOARD_SPACES)?.name||'برنده')+'!';
+  $('rollBtn').classList.toggle('hidden',selectedMode!==1);
+  $('drawBtn').classList.toggle('hidden',selectedMode!==2);
+  $('setupCardPointsWrap').classList.toggle('hidden',selectedMode!==2);
+  $('gameCardPointsWrap').classList.toggle('hidden',selectedMode!==2);
+  $('rollBtn').disabled=finished;$('drawBtn').disabled=finished;
+  $('gameMessage').textContent=finished?'بازی قبلی به پایان رسیده است.':'بازی قبلی از همین‌جا ادامه پیدا کرد.';
+  renderGame();
+ }catch(e){/* دادهٔ ذخیره‌شده نامعتبر است؛ بازی تازه در دسترس می‌ماند */}
+}
+setTimeout(restoreGameProgress,0);
+
 function resizeBoard(){/* مسیر حلقه‌ای با درصد و نسبت مربع، در اندازه‌های مختلف مقیاس می‌شود. */}
 window.addEventListener('resize',resizeBoard);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&readingActive){endReading(false);}});

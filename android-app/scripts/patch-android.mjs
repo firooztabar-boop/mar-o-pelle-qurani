@@ -211,7 +211,7 @@ class TilawaVoicePlugin : Plugin() {
 `);
 
 
-await write(resolve(kotlinDir, 'PremiumAccessPlugin.kt'), \`package com.maropelle.qurani
+await write(resolve(kotlinDir, 'PremiumAccessPlugin.kt'), `package com.maropelle.qurani
 
 import android.content.Intent
 import android.net.Uri
@@ -339,6 +339,6 @@ nwIDAQAB
         catch (error: Exception) { call.reject("امکان اشتراک‌گذاری تصویر رسید نیست.") }
     }
 }
-\`);
+`);
 
 console.log('Android Tilawa and PremiumAccess bridges configured.');

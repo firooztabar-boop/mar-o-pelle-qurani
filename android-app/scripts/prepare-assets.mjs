@@ -45,12 +45,7 @@ for (let i = 0; i < 114; i++) {
 if (totalVerses !== 6236) throw new Error(`تعداد آیات غیرمنتظره است: ${totalVerses}`);
 
 await mkdir(wwwDir, { recursive: true });
-try {
-  await copyFile(resolve(repoDir, 'hero-poster.webp'), resolve(wwwDir, 'hero-poster.webp'));
-} catch {
-  // The requested poster is bundled as the game cover.
-  await copyFile(resolve(repoDir, 'hero.png'), resolve(wwwDir, 'hero-poster.webp'));
-}
+await copyFile(resolve(repoDir, 'hero.png'), resolve(wwwDir, 'hero.png'));
 const originalHtml = await readFile(resolve(repoDir, 'index.html'), 'utf8');
 let html = originalHtml;
 

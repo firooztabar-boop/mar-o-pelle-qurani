@@ -2,7 +2,7 @@
   "name": "mar-o-pelle-qurani-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Offline Android wrapper for Mar-o-Pelle Qurani",
+  "description": "Free offline Android edition of Mar-o-Pelle Qurani (without advanced mode)",
   "scripts": {
     "prepare-assets": "node scripts/prepare-assets.mjs"
   },

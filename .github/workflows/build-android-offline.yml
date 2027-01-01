@@ -1,0 +1,76 @@
+name: Build offline Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-premium-card-payment
+    paths:
+      - '.github/workflows/build-android-offline.yml'
+      - 'index.html'
+      - 'advanced/advanced.html'
+      - 'android-app/**'
+      - 'hero.png'
+      - 'android-app/scripts/patch-android.mjs'
+      - 'android-app/scripts/prepare-assets.mjs'
+      - 'android-app/scripts/prepare-premium.mjs'
+      - 'android-app/tilawah/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: android-premium-card-payment
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validate recitation review source
+        run: |
+          node --check android-app/tilawah/quran-evaluation.js
+          node --check android-app/tilawah/tilawah-review.js
+          node --check android-app/scripts/prepare-assets.mjs
+      - name: Install dependencies
+        working-directory: android-app
+        run: npm install
+      - name: Bundle offline Quran data
+        working-directory: android-app
+        run: npm run prepare-assets
+      - name: Generate Android project
+        working-directory: android-app
+        run: npx cap add android
+      - name: Sync Capacitor
+        working-directory: android-app
+        run: npx cap sync android
+      - name: Configure native Tilawa bridge
+        working-directory: android-app
+        run: node scripts/patch-android.mjs
+      - name: Build debug APK
+        working-directory: android-app/android
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Verify APK exists
+        run: |
+          set -euo pipefail
+          test -s android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android-app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload offline debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mar-o-pelle-qurani-offline-debug-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

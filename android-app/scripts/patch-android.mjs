@@ -268,7 +268,7 @@ nwIDAQAB
             val payloadBytes = Base64.decode(parts[0], decoder)
             val signatureBytes = Base64.decode(parts[1], decoder)
             val keyBytes = publicKey.replace("-----BEGIN PUBLIC KEY-----", "")
-                .replace("-----END PUBLIC KEY-----", "").replace("\\s".toRegex(), "")
+                .replace("-----END PUBLIC KEY-----", "").replace("\\\\s".toRegex(), "")
             val key = KeyFactory.getInstance("RSA").generatePublic(
                 X509EncodedKeySpec(Base64.decode(keyBytes, Base64.DEFAULT))
             )

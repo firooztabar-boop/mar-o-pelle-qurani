@@ -74,8 +74,8 @@ function recognizedFromAlignment(){
   if(e.type!=='position'||e.state!=='locked'||!Array.isArray(e.observed)||!e.observed[0])continue;
   const w=e.observed[0].word||{},key=[w.surah,w.ayah,w.word].join(':');
   if(!w.surah||!w.ayah||!w.word||key===previous)continue;
-  const verse=referenceAyah(w.surah,w.ayah),word=verse.split(/\\s+/)[Number(w.word)-1];
-  if(word)out.push(word.replace(/[\\u064B-\\u065F\\u0670]/g,''));
+  const verse=referenceAyah(w.surah,w.ayah),word=verse.split(/\s+/)[Number(w.word)-1];
+  if(word)out.push(word.replace(/[\u064B-\u065F\u0670]/g,''));
   previous=key;
  }
  return out.join(' ');

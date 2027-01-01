@@ -63,23 +63,6 @@ function handleEvent(raw){
  }
 }
 
-function referenceAyah(surah,ayah){
- const data=window.OFFLINE_QURAN_DATA?.[Number(surah)];
- const verse=Array.isArray(data)?data[Number(ayah)-1]:null;
- return verse?.ar||'';
-}
-function recognizedFromAlignment(){
- const out=[];let previous='';
- for(const e of eventLog){
-  if(e.type!=='position'||e.state!=='locked'||!Array.isArray(e.observed)||!e.observed[0])continue;
-  const w=e.observed[0].word||{},key=[w.surah,w.ayah,w.word].join(':');
-  if(!w.surah||!w.ayah||!w.word||key===previous)continue;
-  const verse=referenceAyah(w.surah,w.ayah),word=verse.split(/\s+/)[Number(w.word)-1];
-  if(word)out.push(word.replace(/[\u064B-\u065F\u0670]/g,''));
-  previous=key;
- }
- return out.join(' ');
-}
 function runFinalEvaluation(surah,ayah){
  const checkers=eventLog.filter(e=>e.type==='checker');
  const confirmed=checkers.filter(e=>e.state==='confirmed');

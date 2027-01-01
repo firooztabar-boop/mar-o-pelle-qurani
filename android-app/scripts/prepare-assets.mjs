@@ -83,10 +83,8 @@ if (!html.includes('Tanzil Project') && !html.includes('quran-offline-sources'))
   html = html.replace('</body>', `<footer id="quran-offline-sources" dir="rtl" style="padding:12px 16px;text-align:center;font-size:11px;color:#668078">متن عربی قرآن: پروژهٔ تنزیل (Tanzil Project)، با حفظ متن اصلی؛ <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>. ترجمهٔ فارسی: مرکز ترجمهٔ رواد، نسخهٔ ۱.۱.۳؛ منبع بازنشر: <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>.</footer>\n</body>`);
 }
 
-const nativeEntryScript = '(()=>{const isAndroidApp=new URLSearchParams(location.search).get("app")==="android";const entry=document.getElementById("advancedModeEntry");if(entry&&isAndroidApp)entry.style.display="block";})();';
-const nativeEntryReplacement = '(()=>{const isAndroidApp=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());const entry=document.getElementById("advancedModeEntry");if(entry&&isAndroidApp)entry.style.display="block";})();';
-if (!html.includes(nativeEntryScript)) throw new Error('نشانگر نمایش حالت پیشرفته پیدا نشد.');
-html = html.replace(nativeEntryScript, nativeEntryReplacement);
+// نسخه APK رایگان است؛ ورودی و پیوند حالت پیشرفته از بسته اندروید حذف می‌شود.
+html = html.replace(/\s*<a[^>]*id="advancedModeEntry"[^>]*>[\\s\\S]*?<\\/a>/, '');
 
 const tilawahDir = resolve(appDir, 'tilawah');
 const [tilawahCss, tilawahJs, quranEvaluationJs] = await Promise.all([

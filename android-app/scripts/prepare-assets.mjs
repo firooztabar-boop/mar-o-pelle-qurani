@@ -83,14 +83,16 @@ if (!html.includes('Tanzil Project') && !html.includes('quran-offline-sources'))
   html = html.replace('</body>', `<footer id="quran-offline-sources" dir="rtl" style="padding:12px 16px;text-align:center;font-size:11px;color:#668078">متن عربی قرآن: پروژهٔ تنزیل (Tanzil Project)، با حفظ متن اصلی؛ <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a>. ترجمهٔ فارسی: مرکز ترجمهٔ رواد، نسخهٔ ۱.۱.۳؛ منبع بازنشر: <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a>.</footer>\n</body>`);
 }
 const tilawahDir = resolve(appDir, 'tilawah');
-const [tilawahCss, tilawahJs] = await Promise.all([
+const [tilawahCss, tilawahJs, quranEvaluationJs] = await Promise.all([
   readFile(resolve(tilawahDir, 'tilawah-review.css'), 'utf8'),
-  readFile(resolve(tilawahDir, 'tilawah-review.js'), 'utf8')
+  readFile(resolve(tilawahDir, 'tilawah-review.js'), 'utf8'),
+  readFile(resolve(tilawahDir, 'quran-evaluation.js'), 'utf8')
 ]);
 html = html.replace('</head>', '<link rel="stylesheet" href="./tilawah-review.css">\n</head>');
 html = html.replace('</body>', '<script src="./tilawah-review.js"></script>\n</body>');
 await writeFile(resolve(wwwDir, 'tilawah-review.css'), tilawahCss, 'utf8');
 await writeFile(resolve(wwwDir, 'tilawah-review.js'), tilawahJs, 'utf8');
+await writeFile(resolve(wwwDir, 'quran-evaluation.js'), quranEvaluationJs, 'utf8');
 await writeFile(resolve(wwwDir, 'index.html'), html, 'utf8');
 await writeFile(resolve(wwwDir, 'quran-offline.js'), 'window.OFFLINE_QURAN_DATA=' + JSON.stringify(bundled) + ';\n', 'utf8');
 

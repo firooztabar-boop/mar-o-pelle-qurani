@@ -104,12 +104,13 @@ function buildTajweedProvider(){
   rules.push({rule,status:hit?'confirmed_error':'not_assessed',error:hit?.errorClass||null,confidence:hit?.confidence??null});
  }
  const caps=eventLog.find(e=>e.type==='capabilities');
- return {analyze:async()=>({rules,calibrated:!!caps&&rules.some(r=>r.status==='confirmed_error')})};
+ return {analyze:async()=>({rules,calibrated:!!caps})};
 }
 async function runFinalEvaluation(surah,ayah){
  const ref=referenceAyah(surah,ayah);
  if(!ref||!window.QuranRecitationEvaluator)return null;
  const aligned=recognizedFromAlignment();
+ window.__tilawaRecognizedText=aligned;
  const safeRecognized=aligned; // Alignment provides word locations, not observed vowel marks.
  const result=await window.QuranRecitationEvaluator.analyze({
   audio:{source:'native-live-microphone',rawAudioExported:false},

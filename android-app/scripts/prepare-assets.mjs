@@ -89,7 +89,7 @@ const [tilawahCss, tilawahJs, quranEvaluationJs] = await Promise.all([
   readFile(resolve(tilawahDir, 'quran-evaluation.js'), 'utf8')
 ]);
 html = html.replace('</head>', '<link rel="stylesheet" href="./tilawah-review.css">\n</head>');
-html = html.replace('</body>', '<script src="./tilawah-review.js"></script>\n</body>');
+html = html.replace('</body>', '<script src="./quran-evaluation.js"></script>\n<script src="./tilawah-review.js"></script>\n</body>');
 await writeFile(resolve(wwwDir, 'tilawah-review.css'), tilawahCss, 'utf8');
 await writeFile(resolve(wwwDir, 'tilawah-review.js'), tilawahJs, 'utf8');
 await writeFile(resolve(wwwDir, 'quran-evaluation.js'), quranEvaluationJs, 'utf8');

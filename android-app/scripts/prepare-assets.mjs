@@ -84,7 +84,7 @@ if (!html.includes('Tanzil Project') && !html.includes('quran-offline-sources'))
 }
 
 // نسخه APK رایگان است؛ ورودی و پیوند حالت پیشرفته از بسته اندروید حذف می‌شود.
-html = html.replace(/\s*<a[^>]*id="advancedModeEntry"[^>]*>[\\s\\S]*?<\\/a>/, '');
+html = html.replace(/\s*<a[^>]*id="advancedModeEntry"[^>]*>[\s\S]*?<\/a>/, '');
 
 const tilawahDir = resolve(appDir, 'tilawah');
 const [tilawahCss, tilawahJs, quranEvaluationJs] = await Promise.all([

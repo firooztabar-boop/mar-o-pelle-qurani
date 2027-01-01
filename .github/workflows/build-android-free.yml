@@ -1,0 +1,70 @@
+name: Build free Android APK
+
+on:
+  push:
+    branches:
+      - android-free-apk
+    paths:
+      - '.github/workflows/build-android-free.yml'
+      - 'android-app/**'
+      - 'index.html'
+      - 'hero.png'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: android-free-apk
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Validate source
+        run: |
+          node --check android-app/scripts/prepare-assets.mjs
+          node --check android-app/tilawah/quran-evaluation.js
+          node --check android-app/tilawah/tilawah-review.js
+      - name: Install dependencies
+        working-directory: android-app
+        run: npm install
+      - name: Bundle offline Quran data
+        working-directory: android-app
+        run: npm run prepare-assets
+      - name: Generate Android project
+        working-directory: android-app
+        run: npx cap add android
+      - name: Sync Capacitor
+        working-directory: android-app
+        run: npx cap sync android
+      - name: Configure native bridge
+        working-directory: android-app
+        run: node scripts/patch-android.mjs
+      - name: Build debug APK
+        working-directory: android-app/android
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Verify APK
+        run: |
+          test -s android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android-app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mar-o-pelle-qurani-free-debug-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

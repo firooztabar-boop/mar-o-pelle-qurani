@@ -267,7 +267,7 @@ input:focus,select:focus{border-color:#42a987;box-shadow:0 0 0 3px rgba(66,169,1
       </div>
       <div class="surah-grid" id="surahGrid"></div>
     </div>
-    <a class="primary" href="advanced/advanced.html" style="display:block;text-align:center;text-decoration:none;margin-top:12px">⭐ ورود به حالت پیشرفته</a>
+    <a class="primary" id="advancedModeEntry" href="advanced/advanced.html?app=android" style="display:none;text-align:center;text-decoration:none;margin-top:12px">⭐ ورود به حالت پیشرفته</a>
     <button class="primary" id="startBtn">🚀 شروع بازی</button>
     <p class="note">در هر دو روش، بازیکن آیه را از حفظ می‌خواند. می‌توانید زمان هر نوبت را تعیین کنید؛ با پایان زمان، متن آیه و ترجمه آشکار می‌شود و برنامه میزان تطبیق گفتار را به‌صورت تقریبی اعلام می‌کند. این تشخیص جایگزین داوری معلم یا بررسی تجوید نیست.</p>
     <p class="source-note">منبع اصلی متن و ترجمهٔ فارسی: مرکز ترجمهٔ رواد، QuranEnc.com، شناسهٔ persian_ih، نسخهٔ 1.1.3؛ در صورت در دسترس نبودن سرویس اصلی، نسخهٔ پشتیبان fa.ih از مرکز ترجمهٔ رواد در AlQuran Cloud استفاده می‌شود. متن ترجمه بدون تغییر درج می‌شود و دریافت نخستین سوره‌های تازه به اینترنت نیاز دارد.</p>
@@ -739,6 +739,9 @@ window.onNativeVoiceResult=onNativeVoiceResult;
 window.onNativeVoiceError=onNativeVoiceError;
 // The game itself works offline; Android speech recognition may use the device's recognition provider.
 
+</script>
+<script>
+(()=>{const isAndroidApp=new URLSearchParams(location.search).get("app")==="android";const entry=document.getElementById("advancedModeEntry");if(entry&&isAndroidApp)entry.style.display="block";})();
 </script>
 </body>
 </html>

@@ -14,7 +14,7 @@ const nativeGuard = 'if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&w
 if (!html.includes(oldGuard)) throw new Error('محافظ دسترسی نسخه وب پیدا نشد.');
 html = html.replace(oldGuard, nativeGuard);
 
-const gate = String.raw\`
+const gate = String.raw`
 <style>
 #premiumGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(145deg,#082f25,#145d47);font-family:inherit;color:#183b30}
 #premiumGate[hidden]{display:none}
@@ -69,9 +69,9 @@ const gate = String.raw\`
  document.getElementById('pgActivate').onclick=async()=>{const code=document.getElementById('pgCode').value.trim();if(!code){message.textContent='کد فعال‌سازی را وارد کنید.';return;}try{const result=await api.activate({code});if(result.active){gate.hidden=true;message.textContent='حالت پیشرفته روی این دستگاه فعال شد.';}}catch(e){message.textContent='کد معتبر نیست یا برای دستگاه دیگری صادر شده است.';}};
 })();
 </script>
-\`;
+`;
 if (!html.includes('</body>')) throw new Error('محل درج درگاه پرداخت پیدا نشد.');
-html = html.replace('</body>', gate + '\\n</body>');
+html = html.replace('</body>', gate + '\n</body>');
 await mkdir(targetDir, { recursive: true });
 await writeFile(target, html, 'utf8');
 console.log('Advanced mode packaged for Android with device-bound premium gate.');

@@ -11,7 +11,7 @@ let plugin=null,listener=null,initPromise=null,active=false,onUpdate=()=>{},metr
 const el=id=>document.getElementById(id);
 function reset(){
  metrics={words:new Set(),tajwid:new Set(),harakat:new Set(),hifz:new Set(),confidence:[],uncertain:0,current:'در انتظار آغاز قرائت'};
- lastWord=null;lastTime=null;transitions=0;longPauses=0;eventLog=[];finalEvaluation=null;render();
+ lastWord=null;lastTime=null;transitions=0;longPauses=0;eventLog=[];finalEvaluation=null;window.__tilawaEvaluationResult=null;window.__tilawaRecognizedText='';render();
 }
 function score(count){return Math.max(0,Math.round(100-(count/Math.max(1,metrics.words.size))*100));}
 function values(){return {tajwid:null,harakat:null,hifz:null,voice:null,lahn:null};}
@@ -21,7 +21,7 @@ function render(){
  for(const c of categories){
   const n=v[c.id==='lahn'?'lahn':c.id];
   const value=el('trScore-'+c.id),bar=el('trBar-'+c.id),meta=el('trMeta-'+c.id);
-  if(value){if(finalEvaluation){const confirmed=eventLog.filter(e=>e.type==='checker'&&e.state==='confirmed').length;value.textContent=c.id==='tajwid'?(confirmed?confirmed+' خطای تأییدشده':'بدون خطای تأییدشده'):c.id==='hifz'?(finalEvaluation.hifz.status==='estimated'?'برآورد متنی':'نیازمند بررسی'):c.id==='harakat'?'نیازمند مدل حرکات':c.id==='voice'?'تحلیل صوت لازم':'بررسی استاد';}else value.textContent=c.id==='lahn'?'بررسی استاد':'در حال سنجش';}
+  if(value){if(finalEvaluation){value.textContent=c.id==='tajwid'?(finalEvaluation.tajwid.length+' خطای تأییدشده'):c.id==='hifz'?(finalEvaluation.hifz.length+' خطای حفظ'):c.id==='harakat'?(finalEvaluation.harakat.length+' مورد حرکات/شده'):c.id==='voice'?'میکروفون فعال بود':'نیازمند بررسی استاد';}else value.textContent=c.id==='lahn'?'بررسی استاد':'در حال سنجش';}
   if(bar)bar.style.width=(n===null?0:n)+'%';
   if(meta)meta.textContent=c.detail;
  }
@@ -80,52 +80,46 @@ function recognizedFromAlignment(){
  }
  return out.join(' ');
 }
-function buildTajweedProvider(){
- const supported=new Set(['tafkheem','tarqiq','ghunna','qalqalah','madd_natural','madd_muttasil','madd_munfasil','madd_lazim','short_vowel','long_vowel','missing_shadda','consonant_substitution','consonant_omission']);
- const rules=[];
- for(const rule of (window.QuranRecitationEvaluator?.tajweedRules||[])){
-  const related=eventLog.filter(e=>e.type==='checker'&&e.state==='confirmed'&&e.errorClass);
-  const hit=related.find(e=>({
-   tafkhim:['tafkheem'],tarqiq:['tarqiq'],ghunnah:['ghunna'],qalqalah:['qalqalah'],
-   madd_tabii:['madd_natural'],madd_muttasil:['madd_muttasil'],madd_munfasil:['madd_munfasil'],
-   madd_lazim:['madd_lazim'],shaddah:['missing_shadda'],makharij:['consonant_substitution','consonant_omission']
-  }[rule]||[]).includes(e.errorClass));
-  rules.push({rule,status:hit?'confirmed_error':'not_assessed',error:hit?.errorClass||null,confidence:hit?.confidence??null});
- }
- const caps=eventLog.find(e=>e.type==='capabilities');
- return {analyze:async()=>({rules,calibrated:!!caps})};
-}
-async function runFinalEvaluation(surah,ayah){
- const ref=referenceAyah(surah,ayah);
- if(!ref||!window.QuranRecitationEvaluator)return null;
- const aligned=recognizedFromAlignment();
- window.__tilawaRecognizedText=aligned;
- const safeRecognized=aligned; // Alignment provides word locations, not observed vowel marks.
- const result=await window.QuranRecitationEvaluator.analyze({
-  audio:null,
-  referenceAyah:ref,
-  recognizedText:safeRecognized,
-  tajweedProvider:buildTajweedProvider()
- });
- finalEvaluation=result;
+function runFinalEvaluation(surah,ayah){
+ const checkers=eventLog.filter(e=>e.type==='checker');
+ const confirmed=checkers.filter(e=>e.state==='confirmed');
+ const uncertain=checkers.filter(e=>e.state==='uncertain');
+ const hifzClasses=new Set(['wrong_word','omitted_word','added_word','skipped_passage']);
+ const tajwidClasses=new Set(['tafkheem','tarqiq','ghunna','qalqalah','madd_natural','madd_muttasil','madd_munfasil','madd_lazim','short_vowel','long_vowel','missing_shadda','consonant_substitution','consonant_omission']);
+ const harakatClasses=new Set(['short_vowel','long_vowel','missing_shadda']);
+ const hifz=confirmed.filter(e=>hifzClasses.has(String(e.errorClass||'')));
+ const tajwid=confirmed.filter(e=>tajwidClasses.has(String(e.errorClass||'')));
+ const harakat=confirmed.filter(e=>harakatClasses.has(String(e.errorClass||'')));
+ const capabilities=eventLog.find(e=>e.type==='capabilities')||null;
+ finalEvaluation={
+  surah:Number(surah),ayah:Number(ayah),wordsTracked:metrics?.words?.size||0,
+  confirmed,uncertain,hifz,tajwid,harakat,capabilities,
+  transcriptAvailable:false,
+  note:'موتور تلاوه جایگاه واژه‌ها و خطاهای پشتیبانی‌شده را بررسی می‌کند؛ متن کامل گفتار، زیبایی صوت و شباهت لحن به حصری را تولید یا ارزیابی نمی‌کند.'
+ };
+ window.__tilawaEvaluationResult=finalEvaluation;
+ window.__tilawaRecognizedText='';
  const note=el('trScoreNote');
  if(note){
-  const confirmed=eventLog.filter(e=>e.type==='checker'&&e.state==='confirmed').length;
-  const uncertain=eventLog.filter(e=>e.type==='checker'&&e.state==='uncertain').length;
-  note.textContent='ردیابی واژه‌ها: '+(aligned||'متنی از هم‌ترازی دریافت نشد')+
-   '؛ خطاهای تأییدشدهٔ موتور: '+confirmed+'؛ موارد نامطمئن: '+uncertain+
-   '. حرکاتِ شنیده‌شده، صوت و لحن حصری بدون مدل مستقل ارزیابی نمی‌شوند.';
+  const labels=confirmed.map(e=>String(e.errorClass||'خطا')).join('، ');
+  note.textContent='واژه‌های هم‌ترازشده: '+(metrics?.words?.size||0)+
+   '؛ خطاهای تأییدشده: '+confirmed.length+
+   (labels?' ('+labels+')':'')+
+   '؛ موارد نامطمئن: '+uncertain.length+
+   '. '+finalEvaluation.note;
  }
- const current=el('trCurrent');if(current)current.textContent='ارزیابی این نوبت پایان یافت؛ نتیجهٔ قطعی فقط در موارد تأییدشدهٔ موتور نمایش داده می‌شود.';
- return result;
+ if(metrics)metrics.current='ارزیابی این نوبت پایان یافت؛ فقط خطاهای تأییدشدهٔ موتور گزارش شده‌اند.';
+ render();
+ return finalEvaluation;
 }
 
 async function start(surah,ayah,status){
  if(active)await stop();
+ onUpdate=typeof status==='function'?status:()=>{};
  window.__tilawaCurrentSurah=Number(surah);window.__tilawaCurrentAyah=Number(ayah);
  plugin=window.Capacitor?.Plugins?.TilawaVoice||window.Capacitor?.registerPlugin?.('TilawaVoice');
  if(!plugin){if(status)status('موتور ارزیابی آفلاین فقط در نسخه APK فعال است.');return false;}
- reset();onUpdate=typeof status==='function'?status:()=>{};
+ reset();
   const board=el('tilawaScoreBoard');if(board)board.classList.remove('hidden');
  try{
   if(!initPromise)initPromise=plugin.initialize().catch(e=>{initPromise=null;throw e});
